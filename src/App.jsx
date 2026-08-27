@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import FloatingButton from './components/FloatingButton'
 import ResultPanel from './components/ResultPanel'
+import HistoryPanel from './components/HistoryPanel'
 import styles from './App.module.css'
 
 const MOCK_RESULTS = {
@@ -51,80 +52,27 @@ const MOCK_RESULTS = {
   },
 }
 
-// Simula lo que tendría la extensión: varias "detecciones" en cola.
-const MOCK_QUEUE = ['alert', 'caution']
-
 export default function App() {
-  // Controles de la demo (en la extensión real esto vendría del content script)
-  const [buttonStatus, setButtonStatus] = useState('idle')
-  const [queue, setQueue] = useState([])
-  const [panelOpen, setPanelOpen] = useState(false)
-  const [shownResult, setShownResult] = useState('caution')
-
-  const handleActivate = (hasAlerts) => {
-    if (hasAlerts && queue.length > 0) {
-      setShownResult(queue[0])
-    }
-    setPanelOpen(true)
-  }
-
-  const simulateScan = () => {
-    setButtonStatus('scanning')
-    setTimeout(() => {
-      setQueue(MOCK_QUEUE)
-      setButtonStatus('alert')
-    }, 1400)
-  }
-
-  const reset = () => {
-    setButtonStatus('idle')
-    setQueue([])
-    setPanelOpen(false)
-  }
+  const [active, setActive] = useState('caution')
 
   return (
     <div className={styles.stage}>
-      {/* Panel de control de la demo — no es parte del producto */}
-      <div className={styles.devControls}>
-        <span className={styles.devLabel}>Simular</span>
-        <button className={styles.devButton} onClick={simulateScan}>
-          Detectar contenido dudoso
-        </button>
-        <button className={styles.devButton} onClick={reset}>
-          Reiniciar
-        </button>
-      </div>
-
-      {/* Feed simulado, como contexto de una red social */}
-      <div className={styles.mockFeed}>
-        {['Publicación 1', 'Publicación 2', 'Publicación 3'].map((p) => (
-          <div key={p} className={styles.mockPost}>
-            <div className={styles.mockAvatar} />
-            <div className={styles.mockLines}>
-              <div className={styles.mockLine} style={{ width: '40%' }} />
-              <div className={styles.mockLine} style={{ width: '90%' }} />
-              <div className={styles.mockLine} style={{ width: '70%' }} />
-            </div>
-          </div>
+      <div className={styles.switcher} role="tablist" aria-label="Estado de ejemplo">
+        {Object.keys(MOCK_RESULTS).map((key) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={active === key}
+            className={styles.tab}
+            data-active={active === key}
+            onClick={() => setActive(key)}
+          >
+            {key}
+          </button>
         ))}
       </div>
 
-      <FloatingButton
-        status={buttonStatus}
-        alertCount={queue.length}
-        onActivate={handleActivate}
-      />
-
-      {panelOpen && (
-        <div className={styles.panelOverlay} onClick={() => setPanelOpen(false)}>
-          <div onClick={(e) => e.stopPropagation()}>
-            <ResultPanel
-              {...MOCK_RESULTS[shownResult]}
-              onClose={() => setPanelOpen(false)}
-            />
-          </div>
-        </div>
-      )}
+      <ResultPanel {...MOCK_RESULTS[active]} onClose={() => {}} />
     </div>
   )
 }
