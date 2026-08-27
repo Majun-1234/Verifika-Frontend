@@ -1,0 +1,97 @@
+.row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+}
+
+.main:hover {
+  border-color: var(--color-action);
+}
+
+.thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.thumb[data-verdict="trust"] { background: var(--color-trust-bg); color: var(--color-trust); }
+.thumb[data-verdict="caution"] { background: var(--color-caution-bg); color: var(--color-caution); }
+.thumb[data-verdict="alert"] { background: var(--color-alert-bg); color: var(--color-alert); }
+.thumb[data-verdict="neutral"] { background: var(--color-neutral-bg); color: var(--color-neutral); }
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.snippet {
+  font-size: 13px;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--color-ink-soft);
+}
+
+.verdictTag {
+  font-weight: 600;
+}
+
+.verdictTag[data-verdict="trust"] { color: var(--color-trust); }
+.verdictTag[data-verdict="caution"] { color: var(--color-caution); }
+.verdictTag[data-verdict="alert"] { color: var(--color-alert); }
+.verdictTag[data-verdict="neutral"] { color: var(--color-neutral); }
+
+.dot {
+  color: var(--color-border);
+}
+
+.date {
+  font-family: var(--font-mono);
+}
+
+.deleteButton {
+  width: 32px;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: var(--color-ink-soft);
+  font-size: 18px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.deleteButton:hover {
+  background: var(--color-alert-bg);
+  color: var(--color-alert);
+}
