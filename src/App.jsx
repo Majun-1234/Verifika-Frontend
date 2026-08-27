@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import FloatingButton from './components/FloatingButton'
 import ResultPanel from './components/ResultPanel'
+import HistoryPanel from './components/HistoryPanel'
 import styles from './App.module.css'
 
 const MOCK_RESULTS = {
@@ -54,18 +55,27 @@ const MOCK_RESULTS = {
 // Simula lo que tendría la extensión: varias "detecciones" en cola.
 const MOCK_QUEUE = ['alert', 'caution']
 
+// Simula el historial que vendría almacenado (US15).
+const INITIAL_HISTORY = [
+  { id: 'h1', verdict: 'alert', snippet: 'Video muestra "explosión en el centro" ocurrida ayer...', date: '26 ago', resultKey: 'alert', thumbnailText: 'V' },
+  { id: 'h2', verdict: 'caution', snippet: 'Estudio revela que tomar café reduce el riesgo de...', date: '25 ago', resultKey: 'caution', thumbnailText: 'E' },
+  { id: 'h3', verdict: 'trust', snippet: 'Ministerio confirma nueva fecha para el feriado...', date: '24 ago', resultKey: 'trust', thumbnailText: 'M' },
+  { id: 'h4', verdict: 'neutral', snippet: 'Usuario asegura haber visto ovni sobre la ciudad...', date: '22 ago', resultKey: 'neutral', thumbnailText: 'U' },
+]
+
 export default function App() {
   // Controles de la demo (en la extensión real esto vendría del content script)
   const [buttonStatus, setButtonStatus] = useState('idle')
   const [queue, setQueue] = useState([])
-  const [panelOpen, setPanelOpen] = useState(false)
+  const [view, setView] = useState(null) // null | 'result' | 'history'
   const [shownResult, setShownResult] = useState('caution')
+  const [history, setHistory] = useState(INITIAL_HISTORY)
 
   const handleActivate = (hasAlerts) => {
     if (hasAlerts && queue.length > 0) {
       setShownResult(queue[0])
     }
-    setPanelOpen(true)
+    setView('result')
   }
 
   const simulateScan = () => {
@@ -79,8 +89,19 @@ export default function App() {
   const reset = () => {
     setButtonStatus('idle')
     setQueue([])
-    setPanelOpen(false)
+    setView(null)
   }
+
+  const openHistoryItem = (item) => {
+    setShownResult(item.resultKey)
+    setView('result')
+  }
+
+  const deleteHistoryItem = (id) => {
+    setHistory((prev) => prev.filter((h) => h.id !== id))
+  }
+
+  const clearHistory = () => setHistory([])
 
   return (
     <div className={styles.stage}>
@@ -89,6 +110,9 @@ export default function App() {
         <span className={styles.devLabel}>Simular</span>
         <button className={styles.devButton} onClick={simulateScan}>
           Detectar contenido dudoso
+        </button>
+        <button className={styles.devButton} onClick={() => setView('history')}>
+          Abrir historial
         </button>
         <button className={styles.devButton} onClick={reset}>
           Reiniciar
@@ -115,13 +139,23 @@ export default function App() {
         onActivate={handleActivate}
       />
 
-      {panelOpen && (
-        <div className={styles.panelOverlay} onClick={() => setPanelOpen(false)}>
+      {view && (
+        <div className={styles.panelOverlay} onClick={() => setView(null)}>
           <div onClick={(e) => e.stopPropagation()}>
-            <ResultPanel
-              {...MOCK_RESULTS[shownResult]}
-              onClose={() => setPanelOpen(false)}
-            />
+            {view === 'result' && (
+              <ResultPanel
+                {...MOCK_RESULTS[shownResult]}
+                onClose={() => setView(null)}
+              />
+            )}
+            {view === 'history' && (
+              <HistoryPanel
+                items={history}
+                onSelect={openHistoryItem}
+                onDelete={deleteHistoryItem}
+                onClearAll={clearHistory}
+              />
+            )}
           </div>
         </div>
       )}
