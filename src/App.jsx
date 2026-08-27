@@ -2,6 +2,7 @@ import { useState } from 'react'
 import FloatingButton from './components/FloatingButton'
 import ResultPanel from './components/ResultPanel'
 import HistoryPanel from './components/HistoryPanel'
+import SettingsPanel from './components/SettingsPanel'
 import styles from './App.module.css'
 
 const MOCK_RESULTS = {
@@ -52,27 +53,128 @@ const MOCK_RESULTS = {
   },
 }
 
+// Simula lo que tendría la extensión: varias "detecciones" en cola.
+const MOCK_QUEUE = ['alert', 'caution']
+
+// Simula el historial que vendría almacenado (US15).
+const INITIAL_HISTORY = [
+  { id: 'h1', verdict: 'alert', snippet: 'Video muestra "explosión en el centro" ocurrida ayer...', date: '26 ago', resultKey: 'alert', thumbnailText: 'V' },
+  { id: 'h2', verdict: 'caution', snippet: 'Estudio revela que tomar café reduce el riesgo de...', date: '25 ago', resultKey: 'caution', thumbnailText: 'E' },
+  { id: 'h3', verdict: 'trust', snippet: 'Ministerio confirma nueva fecha para el feriado...', date: '24 ago', resultKey: 'trust', thumbnailText: 'M' },
+  { id: 'h4', verdict: 'neutral', snippet: 'Usuario asegura haber visto ovni sobre la ciudad...', date: '22 ago', resultKey: 'neutral', thumbnailText: 'U' },
+]
+
 export default function App() {
-  const [active, setActive] = useState('caution')
+  // Controles de la demo (en la extensión real esto vendría del content script)
+  const [buttonStatus, setButtonStatus] = useState('idle')
+  const [queue, setQueue] = useState([])
+  const [view, setView] = useState(null) // null | 'result' | 'history'
+  const [shownResult, setShownResult] = useState('caution')
+  const [history, setHistory] = useState(INITIAL_HISTORY)
+  const [autoDetect, setAutoDetect] = useState(true)
+  const [sensitivity, setSensitivity] = useState('medium')
+
+  const handleActivate = (hasAlerts) => {
+    if (hasAlerts && queue.length > 0) {
+      setShownResult(queue[0])
+    }
+    setView('result')
+  }
+
+  const simulateScan = () => {
+    setButtonStatus('scanning')
+    setTimeout(() => {
+      setQueue(MOCK_QUEUE)
+      setButtonStatus('alert')
+    }, 1400)
+  }
+
+  const reset = () => {
+    setButtonStatus('idle')
+    setQueue([])
+    setView(null)
+  }
+
+  const openHistoryItem = (item) => {
+    setShownResult(item.resultKey)
+    setView('result')
+  }
+
+  const deleteHistoryItem = (id) => {
+    setHistory((prev) => prev.filter((h) => h.id !== id))
+  }
+
+  const clearHistory = () => setHistory([])
 
   return (
     <div className={styles.stage}>
-      <div className={styles.switcher} role="tablist" aria-label="Estado de ejemplo">
-        {Object.keys(MOCK_RESULTS).map((key) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={active === key}
-            className={styles.tab}
-            data-active={active === key}
-            onClick={() => setActive(key)}
-          >
-            {key}
-          </button>
+      {/* Panel de control de la demo — no es parte del producto */}
+      <div className={styles.devControls}>
+        <span className={styles.devLabel}>Simular</span>
+        <button className={styles.devButton} onClick={simulateScan}>
+          Detectar contenido dudoso
+        </button>
+        <button className={styles.devButton} onClick={() => setView('history')}>
+          Abrir historial
+        </button>
+        <button className={styles.devButton} onClick={() => setView('settings')}>
+          Abrir configuración
+        </button>
+        <button className={styles.devButton} onClick={reset}>
+          Reiniciar
+        </button>
+      </div>
+
+      {/* Feed simulado, como contexto de una red social */}
+      <div className={styles.mockFeed}>
+        {['Publicación 1', 'Publicación 2', 'Publicación 3'].map((p) => (
+          <div key={p} className={styles.mockPost}>
+            <div className={styles.mockAvatar} />
+            <div className={styles.mockLines}>
+              <div className={styles.mockLine} style={{ width: '40%' }} />
+              <div className={styles.mockLine} style={{ width: '90%' }} />
+              <div className={styles.mockLine} style={{ width: '70%' }} />
+            </div>
+          </div>
         ))}
       </div>
 
-      <ResultPanel {...MOCK_RESULTS[active]} onClose={() => {}} />
+      <FloatingButton
+        status={buttonStatus}
+        alertCount={queue.length}
+        onActivate={handleActivate}
+      />
+
+      {view && (
+        <div className={styles.panelOverlay} onClick={() => setView(null)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            {view === 'result' && (
+              <ResultPanel
+                {...MOCK_RESULTS[shownResult]}
+                onClose={() => setView(null)}
+              />
+            )}
+            {view === 'history' && (
+              <HistoryPanel
+                items={history}
+                onSelect={openHistoryItem}
+                onDelete={deleteHistoryItem}
+                onClearAll={clearHistory}
+              />
+            )}
+            {view === 'settings' && (
+              <SettingsPanel
+                autoDetect={autoDetect}
+                onAutoDetectChange={setAutoDetect}
+                sensitivity={sensitivity}
+                onSensitivityChange={setSensitivity}
+                onClearHistory={clearHistory}
+                historyCount={history.length}
+              />
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
