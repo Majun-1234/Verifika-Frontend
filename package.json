@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:popup": "vite build",
+    "build:content": "vite build --mode content",
+    "build:background": "vite build --mode background",
+    "build:extension": "npm run build:popup && npm run build:content && npm run build:background",
     "lint": "oxlint",
     "preview": "vite preview"
   },

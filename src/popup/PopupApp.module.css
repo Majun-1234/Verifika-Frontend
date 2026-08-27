@@ -1,0 +1,32 @@
+.app {
+  width: 380px;
+  background: var(--color-bg);
+  padding: 12px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+  margin-bottom: 12px;
+}
+
+.tab {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 8px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+
+.tab[data-active="true"] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}

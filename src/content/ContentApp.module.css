@@ -1,0 +1,22 @@
+.root {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(31, 41, 51, 0.28);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 24px;
+  z-index: 2147483001;
+}
+
+@media (max-width: 480px) {
+  .overlay {
+    justify-content: center;
+    padding: 12px;
+  }
+}
