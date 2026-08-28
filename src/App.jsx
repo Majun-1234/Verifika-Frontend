@@ -54,7 +54,10 @@ const MOCK_RESULTS = {
 }
 
 // Simula lo que tendría la extensión: varias "detecciones" en cola.
-const MOCK_QUEUE = ['alert', 'caution']
+const MOCK_QUEUE = [
+  { text: 'URGENTE: lo que no te cuentan sobre la nueva ley, compártelo antes de que lo borren!!', result: MOCK_RESULTS.alert },
+  { text: 'Estudio revela que tomar café reduce el riesgo de enfermedades cardíacas en un 40%', result: MOCK_RESULTS.caution },
+]
 
 // Simula el historial que vendría almacenado (US15).
 const INITIAL_HISTORY = [
@@ -68,17 +71,51 @@ export default function App() {
   // Controles de la demo (en la extensión real esto vendría del content script)
   const [buttonStatus, setButtonStatus] = useState('idle')
   const [queue, setQueue] = useState([])
-  const [view, setView] = useState(null) // null | 'result' | 'history'
-  const [shownResult, setShownResult] = useState('caution')
+  const [view, setView] = useState(null) // null | 'result' | 'history' | 'settings'
+  const [activePanel, setActivePanel] = useState(null) // { sourceText, result, fromQueue } | null
   const [history, setHistory] = useState(INITIAL_HISTORY)
   const [autoDetect, setAutoDetect] = useState(true)
   const [sensitivity, setSensitivity] = useState('medium')
 
   const handleActivate = (hasAlerts) => {
     if (hasAlerts && queue.length > 0) {
-      setShownResult(queue[0])
+      const [first] = queue
+      setActivePanel({ sourceText: first.text, result: first.result, fromQueue: true })
+      setView('result')
+      return
     }
+    setActivePanel({
+      sourceText: 'Publicación enfocada en pantalla (verificación manual).',
+      result: MOCK_RESULTS.neutral,
+      fromQueue: false,
+    })
     setView('result')
+  }
+
+  const handleNext = () => {
+    setQueue((prev) => {
+      const rest = prev.slice(1)
+      if (rest.length > 0) {
+        setActivePanel({ sourceText: rest[0].text, result: rest[0].result, fromQueue: true })
+      } else {
+        setActivePanel(null)
+        setView(null)
+        setButtonStatus('idle')
+      }
+      return rest
+    })
+  }
+
+  const handleClosePanel = () => {
+    if (activePanel?.fromQueue) {
+      setQueue((prev) => {
+        const rest = prev.slice(1)
+        setButtonStatus(rest.length > 0 ? 'alert' : 'idle')
+        return rest
+      })
+    }
+    setActivePanel(null)
+    setView(null)
   }
 
   const simulateScan = () => {
@@ -92,11 +129,12 @@ export default function App() {
   const reset = () => {
     setButtonStatus('idle')
     setQueue([])
+    setActivePanel(null)
     setView(null)
   }
 
   const openHistoryItem = (item) => {
-    setShownResult(item.resultKey)
+    setActivePanel({ sourceText: item.snippet, result: MOCK_RESULTS[item.resultKey], fromQueue: false })
     setView('result')
   }
 
@@ -145,15 +183,18 @@ export default function App() {
         onActivate={handleActivate}
       />
 
-      {view && (
-        <div className={styles.panelOverlay} onClick={() => setView(null)}>
-          <div onClick={(e) => e.stopPropagation()}>
-            {view === 'result' && (
-              <ResultPanel
-                {...MOCK_RESULTS[shownResult]}
-                onClose={() => setView(null)}
-              />
-            )}
+            {view && (
+              <div className={styles.panelOverlay} onClick={handleClosePanel}>
+                <div onClick={(e) => e.stopPropagation()}>
+                  {view === 'result' && activePanel && (
+                    <ResultPanel
+                      {...activePanel.result}
+                      sourceText={activePanel.sourceText}
+                      remainingCount={activePanel.fromQueue ? queue.length - 1 : 0}
+                      onNext={handleNext}
+                      onClose={handleClosePanel}
+                    />
+                  )}
             {view === 'history' && (
               <HistoryPanel
                 items={history}

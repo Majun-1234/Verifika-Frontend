@@ -24,9 +24,10 @@ function makeHistoryEntry(text, result) {
 export default function ContentApp() {
   const [autoDetect, setAutoDetect] = useState(DEFAULT_SETTINGS.autoDetect)
   const [sensitivity, setSensitivity] = useState(DEFAULT_SETTINGS.sensitivity)
-  const [queue, setQueue] = useState([]) // detecciones automáticas pendientes de revisar
+  const [queue, setQueue] = useState([]) // detecciones automáticas pendientes de revisar: {text, result}
   const [buttonStatus, setButtonStatus] = useState('idle')
-  const [panelResult, setPanelResult] = useState(null)
+  // Panel activo: { sourceText, result, fromQueue } | null
+  const [activePanel, setActivePanel] = useState(null)
 
   const seenElements = useRef(new WeakSet())
 
@@ -71,10 +72,10 @@ export default function ContentApp() {
       const suspicious = fresh.filter((post) => looksSuspicious(post.text, sensitivity))
 
       if (suspicious.length > 0) {
-        const detections = suspicious.map((post) => {
-          const result = simulateVerification(post.text)
-          return { text: post.text, result }
-        })
+        const detections = suspicious.map((post) => ({
+          text: post.text,
+          result: simulateVerification(post.text),
+        }))
 
         detections.forEach(({ text, result }) => {
           appendToHistory(makeHistoryEntry(text, result))
@@ -92,10 +93,8 @@ export default function ContentApp() {
 
   const handleActivate = useCallback((hasAlerts) => {
     if (hasAlerts && queue.length > 0) {
-      const [next, ...rest] = queue
-      setPanelResult(next.result)
-      setQueue(rest)
-      if (rest.length === 0) setButtonStatus('idle')
+      const [first] = queue
+      setActivePanel({ sourceText: first.text, result: first.result, fromQueue: true })
       return
     }
 
@@ -104,9 +103,35 @@ export default function ContentApp() {
     if (focused) {
       const result = simulateVerification(focused.text)
       appendToHistory(makeHistoryEntry(focused.text, result))
-      setPanelResult(result)
+      setActivePanel({ sourceText: focused.text, result, fromQueue: false })
     }
   }, [queue, appendToHistory])
+
+  // Pasa a la siguiente detección de la cola sin cerrar el panel.
+  const handleNext = useCallback(() => {
+    setQueue((prev) => {
+      const rest = prev.slice(1)
+      if (rest.length > 0) {
+        setActivePanel({ sourceText: rest[0].text, result: rest[0].result, fromQueue: true })
+      } else {
+        setActivePanel(null)
+        setButtonStatus('idle')
+      }
+      return rest
+    })
+  }, [])
+
+  // Cerrar marca la detección actual como revisada (sale de la cola).
+  const handleClose = useCallback(() => {
+    if (activePanel?.fromQueue) {
+      setQueue((prev) => {
+        const rest = prev.slice(1)
+        setButtonStatus(rest.length > 0 ? 'alert' : 'idle')
+        return rest
+      })
+    }
+    setActivePanel(null)
+  }, [activePanel])
 
   return (
     <div className={styles.root}>
@@ -116,10 +141,16 @@ export default function ContentApp() {
         onActivate={handleActivate}
       />
 
-      {panelResult && (
-        <div className={styles.overlay} onClick={() => setPanelResult(null)}>
+      {activePanel && (
+        <div className={styles.overlay} onClick={handleClose}>
           <div onClick={(e) => e.stopPropagation()}>
-            <ResultPanel {...panelResult} onClose={() => setPanelResult(null)} />
+            <ResultPanel
+              {...activePanel.result}
+              sourceText={activePanel.sourceText}
+              remainingCount={activePanel.fromQueue ? queue.length - 1 : 0}
+              onNext={handleNext}
+              onClose={handleClose}
+            />
           </div>
         </div>
       )}

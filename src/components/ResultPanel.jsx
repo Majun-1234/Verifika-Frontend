@@ -14,6 +14,10 @@ const VERDICT_HEADLINES = {
  * Panel de resultado (US12, US13, US09, US20).
  * Muestra el veredicto, una explicación breve y las fuentes clave,
  * con un detalle expandible para quien quiera profundizar.
+ *
+ * sourceText: fragmento de la publicación que originó el análisis (contexto).
+ * remainingCount + onNext: cuando viene de una cola de detecciones automáticas,
+ * permite pasar a la siguiente sin cerrar el panel.
  */
 export default function ResultPanel({
   verdict = 'caution',
@@ -22,6 +26,9 @@ export default function ResultPanel({
   sources = [],
   evidence,
   analyzedAt,
+  sourceText,
+  remainingCount = 0,
+  onNext,
   onClose,
 }) {
   const [expanded, setExpanded] = useState(false)
@@ -36,6 +43,12 @@ export default function ResultPanel({
           </button>
         )}
       </header>
+
+      {sourceText && (
+        <blockquote className={styles.sourceQuote}>
+          “{sourceText.length > 160 ? `${sourceText.slice(0, 160)}…` : sourceText}”
+        </blockquote>
+      )}
 
       <div className={styles.verdictBlock}>
         <StatusRing verdict={verdict} confidence={confidence} />
@@ -87,6 +100,13 @@ export default function ResultPanel({
             <p className={styles.timestamp}>Analizado {analyzedAt}</p>
           )}
         </div>
+      )}
+
+      {remainingCount > 0 && onNext && (
+        <button className={styles.nextButton} onClick={onNext}>
+          Siguiente detección ({remainingCount} más)
+          <span aria-hidden="true">→</span>
+        </button>
       )}
 
       <p className={styles.disclaimer}>
