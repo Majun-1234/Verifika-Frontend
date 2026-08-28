@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import ContentApp from './ContentApp.jsx'
+import '../styles/tokens.css'
 
 const ROOT_ID = 'verifika-extension-root'
 

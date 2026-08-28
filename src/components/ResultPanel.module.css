@@ -11,6 +11,68 @@
   font-family: var(--font-body);
 }
 
+.sourceQuote {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--color-bg);
+  border-left: 3px solid var(--color-border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.nextButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 11px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.nextButton:hover {
+  opacity: 0.92;
+}
+
+.sourceQuote {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--color-bg);
+  border-left: 3px solid var(--color-border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.nextButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 11px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.nextButton:hover {
+  opacity: 0.92;
+}
+
 .header {
   display: flex;
   align-items: center;
