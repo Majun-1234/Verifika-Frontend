@@ -45,6 +45,7 @@ steps:
     displayName: 'Desplegar a Azure Function App'
     inputs:
       azureSubscription: '$(azureSubscription)'
-      appType: 'functionApp'
+      appType: 'functionAppLinux'
+      isFlexConsumption: true
       appName: '$(functionAppName)'
       package: '$(Build.ArtifactStagingDirectory)/api.zip'
