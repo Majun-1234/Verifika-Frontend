@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import FloatingButton from '../components/FloatingButton'
 import ResultPanel from '../components/ResultPanel'
 import { looksSuspicious } from '../lib/keywordFilter'
-import { simulateVerification } from '../lib/mockVerify'
+import { verifyClaim } from '../lib/apiClient'
 import { findNewPosts, findFocusedPost } from './feedScanner'
 import { storageGet, storageSet, onStorageChange } from '../lib/storage'
 import { STORAGE_KEYS, DEFAULT_SETTINGS } from '../lib/storageKeys'
@@ -30,6 +30,7 @@ export default function ContentApp() {
   const [activePanel, setActivePanel] = useState(null)
 
   const seenElements = useRef(new WeakSet())
+  const isScanningRef = useRef(false) // evita solapar ciclos de escaneo si uno tarda más que el intervalo
 
   // Cargar configuración y mantenerla sincronizada si cambia desde el popup
   useEffect(() => {
@@ -56,42 +57,46 @@ export default function ContentApp() {
     await storageSet(STORAGE_KEYS.HISTORY, [entry, ...current].slice(0, 100))
   }, [])
 
-  // Escaneo periódico del feed (Capa 1: filtro local antes de "analizar" nada)
+  // Escaneo periódico del feed (Capa 1: filtro local antes de llamar al backend)
   useEffect(() => {
     if (!autoDetect) {
       setButtonStatus((s) => (s === 'scanning' ? 'idle' : s))
       return
     }
 
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
+      if (isScanningRef.current) return // ya hay un ciclo en curso, no solapar
+
       const fresh = findNewPosts(seenElements.current)
       if (fresh.length === 0) return
 
+      const suspicious = fresh.filter((post) => looksSuspicious(post.text, sensitivity))
+      if (suspicious.length === 0) return
+
+      isScanningRef.current = true
       setButtonStatus((s) => (s === 'alert' ? s : 'scanning'))
 
-      const suspicious = fresh.filter((post) => looksSuspicious(post.text, sensitivity))
-
-      if (suspicious.length > 0) {
-        const detections = suspicious.map((post) => ({
-          text: post.text,
-          result: simulateVerification(post.text),
-        }))
-
-        detections.forEach(({ text, result }) => {
-          appendToHistory(makeHistoryEntry(text, result))
-        })
-
-        setQueue((prev) => [...prev, ...detections])
-        setButtonStatus('alert')
-      } else {
-        setButtonStatus((s) => (s === 'alert' ? s : 'idle'))
+      // Secuencial a propósito: evita mandar varias solicitudes en paralelo
+      // al backend por cada ciclo de escaneo (cuida la cuota gratuita de las APIs).
+      for (const post of suspicious) {
+        try {
+          const result = await verifyClaim(post.text)
+          appendToHistory(makeHistoryEntry(post.text, result))
+          setQueue((prev) => [...prev, { text: post.text, result }])
+          setButtonStatus('alert')
+        } catch (err) {
+          console.error('[Verifika] Error al verificar publicación detectada:', err)
+        }
       }
+
+      isScanningRef.current = false
+      setButtonStatus((s) => (s === 'alert' ? s : 'idle'))
     }, SCAN_INTERVAL_MS)
 
     return () => clearInterval(interval)
   }, [autoDetect, sensitivity, appendToHistory])
 
-  const handleActivate = useCallback((hasAlerts) => {
+  const handleActivate = useCallback(async (hasAlerts) => {
     if (hasAlerts && queue.length > 0) {
       const [first] = queue
       setActivePanel({ sourceText: first.text, result: first.result, fromQueue: true })
@@ -100,10 +105,17 @@ export default function ContentApp() {
 
     // Sin detecciones pendientes: verificación manual forzada por el usuario
     const focused = findFocusedPost()
-    if (focused) {
-      const result = simulateVerification(focused.text)
+    if (!focused) return
+
+    setButtonStatus('scanning')
+    try {
+      const result = await verifyClaim(focused.text)
       appendToHistory(makeHistoryEntry(focused.text, result))
       setActivePanel({ sourceText: focused.text, result, fromQueue: false })
+    } catch (err) {
+      console.error('[Verifika] Error en verificación manual:', err)
+    } finally {
+      setButtonStatus((s) => (s === 'alert' ? s : 'idle'))
     }
   }, [queue, appendToHistory])
 
