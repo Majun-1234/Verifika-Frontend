@@ -36,3 +36,7 @@ azure-pipelines-local.yml
 # Output de build de Functions (si luego se agrega backend serverless)
 bin
 obj
+
+# Azure Functions — configuración local con las API keys reales
+api/local.settings.json
+api/node_modules
