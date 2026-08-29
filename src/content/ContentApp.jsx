@@ -29,7 +29,7 @@ export default function ContentApp() {
   // Panel activo: { sourceText, result, fromQueue } | null
   const [activePanel, setActivePanel] = useState(null)
 
-  const seenElements = useRef(new WeakSet())
+  const seenElements = useRef(new WeakMap())
   const isScanningRef = useRef(false) // evita solapar ciclos de escaneo si uno tarda más que el intervalo
 
   // Cargar configuración y mantenerla sincronizada si cambia desde el popup
