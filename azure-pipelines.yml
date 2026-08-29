@@ -1,21 +1,50 @@
-# Node.js
-# Build a general Node.js project with npm.
-# Add steps that analyze code, save build artifacts, deploy, and more:
-# https://docs.microsoft.com/azure/devops/pipelines/languages/javascript
+# Despliega únicamente el backend (carpeta api/) a la Azure Function App.
+# Se dispara solo cuando cambia algo dentro de api/ o este mismo archivo,
+# así el frontend (extensión) no provoca despliegues innecesarios.
 
 trigger:
-- main
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - api/**
+      - azure-pipelines.yml
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: 'ubuntu-latest'
+
+variables:
+  # Nombre EXACTO de la conexión de servicio creada en Azure DevOps
+  # (Project Settings → Service connections). Ver guía de configuración.
+  azureSubscription: 'verifika-azure-connection'
+  # Nombre EXACTO de la Function App creada en el portal de Azure.
+  functionAppName: 'verifika-api'
 
 steps:
-- task: NodeTool@0
-  inputs:
-    versionSpec: '20.x'
-  displayName: 'Install Node.js'
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '20.x'
+    displayName: 'Instalar Node.js'
 
-- script: |
-    npm install
-    npm run build
-  displayName: 'npm install and build'
+  - script: |
+      cd api
+      npm install --omit=dev
+    displayName: 'Instalar dependencias del backend'
+
+  - task: ArchiveFiles@2
+    displayName: 'Empaquetar la Function'
+    inputs:
+      rootFolderOrFile: 'api'
+      includeRootFolder: false
+      archiveType: 'zip'
+      archiveFile: '$(Build.ArtifactStagingDirectory)/api.zip'
+      replaceExistingArchive: true
+
+  - task: AzureFunctionApp@2
+    displayName: 'Desplegar a Azure Function App'
+    inputs:
+      azureSubscription: '$(azureSubscription)'
+      appType: 'functionApp'
+      appName: '$(functionAppName)'
+      package: '$(Build.ArtifactStagingDirectory)/api.zip'
