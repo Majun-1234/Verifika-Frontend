@@ -1,4 +1,5 @@
 const { app } = require('@azure/functions')
+const { extractClaim } = require('../lib/claimExtraction')
 const { searchSources } = require('../lib/tavily')
 const { analyzeClaim } = require('../lib/gemini')
 
@@ -52,8 +53,16 @@ app.http('verify', {
     }
 
     try {
-      const sources = await searchSources(text)
-      const analysis = await analyzeClaim(text, sources)
+      // 1) Identificar la afirmación puntual a verificar (US04) — evita que se
+      //    diluya en posts largos con mucho contexto alrededor de un solo dato.
+      const { claim, isLikelySatire } = await extractClaim(text)
+
+      // 2) Buscar fuentes sobre esa afirmación específica, no sobre el post entero.
+      const sources = await searchSources(claim)
+
+      // 3) Analizar con el texto completo como contexto + la señal de sátira.
+      const analysis = await analyzeClaim(claim, text, sources, isLikelySatire)
+
       return { status: 200, jsonBody: buildResponsePayload(sources, analysis) }
     } catch (err) {
       context.error('Error en /verify:', err)

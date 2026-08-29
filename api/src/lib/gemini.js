@@ -1,6 +1,3 @@
-// Modelo Flash-Lite: gratis dentro de los límites de tasa. Google restringió
-// el acceso a 'gemini-2.5-flash-lite' para cuentas nuevas (ago. 2026);
-// 'gemini-3.5-flash-lite' es el reemplazo vigente que ellos mismos indican.
 const GEMINI_MODEL = 'gemini-3.5-flash-lite'
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`
 
@@ -41,17 +38,24 @@ const RESPONSE_SCHEMA = {
   required: ['verdict', 'confidence', 'explanation', 'evidence', 'sourceStances'],
 }
 
-function buildPrompt(claim, sources) {
+function buildPrompt(claim, originalText, sources, isLikelySatire) {
   const sourcesBlock = sources
     .map((s, i) => `[${i + 1}] ${s.title}\nURL: ${s.url}\nContenido: ${s.content?.slice(0, 800)}`)
     .join('\n\n')
 
+  const satireNote = isLikelySatire
+    ? `\nNOTA: este texto fue preclasificado como probable humor/sátira (tono absurdo, no busca pasar por información real). Si al revisar las fuentes confirmas que efectivamente es una broma o exageración evidente y no una afirmación seria, usa el veredicto "caution" (no "alert"), y dilo explícitamente en la explicación — algo como "esto es contenido humorístico, no una noticia real" — para que el usuario entienda que no es un intento de engañar, aunque igual conviene aclararlo si se comparte fuera de contexto.\n`
+    : ''
+
   return `Eres un verificador de datos imparcial. Evalúa la siguiente afirmación usando ÚNICAMENTE la evidencia de las fuentes entregadas abajo. No inventes información que no esté en ellas.
 
-AFIRMACIÓN A VERIFICAR:
-"${claim}"
+TEXTO ORIGINAL DE LA PUBLICACIÓN:
+"${originalText}"
 
-FUENTES ENCONTRADAS:
+AFIRMACIÓN ESPECÍFICA A VERIFICAR:
+"${claim}"
+${satireNote}
+FUENTES ENCONTRADAS (sobre la afirmación específica):
 ${sourcesBlock || '(no se encontraron fuentes relacionadas)'}
 
 Instrucciones:
@@ -65,8 +69,11 @@ Instrucciones:
 
 /**
  * Analiza una afirmación contra las fuentes recolectadas (US04, US08, US09).
+ * claim: frase específica extraída para buscar (más precisa que el texto crudo).
+ * originalText: el post completo, como contexto adicional para el modelo.
+ * isLikelySatire: señal del paso de extracción, para calibrar el veredicto.
  */
-async function analyzeClaim(claim, sources) {
+async function analyzeClaim(claim, originalText, sources, isLikelySatire) {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
     throw new Error('Falta configurar GEMINI_API_KEY')
@@ -79,7 +86,7 @@ async function analyzeClaim(claim, sources) {
       'x-goog-api-key': apiKey,
     },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: buildPrompt(claim, sources) }] }],
+      contents: [{ role: 'user', parts: [{ text: buildPrompt(claim, originalText, sources, isLikelySatire) }] }],
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: RESPONSE_SCHEMA,

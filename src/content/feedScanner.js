@@ -27,12 +27,34 @@ export function findNewPosts(trackedElements) {
 }
 
 /**
- * Encuentra la publicación visible más cercana al centro de la pantalla,
- * para la verificación manual forzada por el usuario.
+ * Encuentra la publicación visible más cercana al centro vertical del
+ * viewport, para la verificación manual forzada por el usuario.
+ *
+ * No usa un solo punto (document.elementFromPoint) a propósito: si la
+ * publicación no está exactamente centrada en pantalla en el momento del
+ * clic, un solo punto puede caer sobre un espacio vacío o un elemento
+ * distinto y no encontrar nada. En cambio, revisa todas las publicaciones
+ * visibles y elige la que esté objetivamente más cerca del centro.
  */
 export function findFocusedPost() {
-  const centerEl = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)
-  const post = centerEl?.closest(POST_SELECTOR)
-  const text = post?.innerText?.trim()
-  return text ? { element: post, text } : null
+  const candidates = document.querySelectorAll(POST_SELECTOR)
+  const viewportCenter = window.innerHeight / 2
+
+  let best = null
+  let bestDistance = Infinity
+
+  for (const el of candidates) {
+    const rect = el.getBoundingClientRect()
+    if (rect.bottom < 0 || rect.top > window.innerHeight) continue // fuera de pantalla
+
+    const elCenter = rect.top + rect.height / 2
+    const distance = Math.abs(elCenter - viewportCenter)
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = el
+    }
+  }
+
+  const text = best?.innerText?.trim()
+  return text ? { element: best, text } : null
 }
