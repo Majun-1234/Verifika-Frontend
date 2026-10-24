@@ -60,6 +60,11 @@ export default defineConfig(({ mode }) => {
   // que sigue usando index.html/App.jsx como banco de pruebas visual.
   return {
     plugins: [react()],
+    server: {
+      host: '127.0.0.1',
+      port: 5173,
+      strictPort: true,
+    },
     build: {
       outDir: 'dist',
       emptyOutDir: true,

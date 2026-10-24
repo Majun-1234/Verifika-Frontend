@@ -11,7 +11,8 @@
     "build:background": "vite build --mode background",
     "build:extension": "npm run build:popup && npm run build:content && npm run build:background",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:extension:local": "node scripts/build-extension-local.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

@@ -3,6 +3,7 @@ import FloatingButton from './components/FloatingButton'
 import ResultPanel from './components/ResultPanel'
 import HistoryPanel from './components/HistoryPanel'
 import SettingsPanel from './components/SettingsPanel'
+import { verifyClaim } from './lib/apiClient'
 import styles from './App.module.css'
 
 const MOCK_RESULTS = {
@@ -68,6 +69,33 @@ const INITIAL_HISTORY = [
 ]
 
 export default function App() {
+  const [mode, setMode] = useState('mock')
+  const [text, setText] = useState('')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+
+  const verifyLocal = async (event) => {
+    event.preventDefault()
+    if (pending) return
+    setError('')
+    setActivePanel(null)
+    setView(null)
+    if (import.meta.env.VITE_API_BASE_URL !== 'http://127.0.0.1:7071') {
+      setError('El modo local requiere VITE_API_BASE_URL=http://127.0.0.1:7071. No se envió la solicitud.')
+      return
+    }
+    setPending(true)
+    try {
+      const result = await verifyClaim(text)
+      setActivePanel({ sourceText: text, result, fromQueue: false })
+      setView('result')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo completar la solicitud local.')
+    } finally {
+      setPending(false)
+    }
+  }
+
   // Controles de la demo (en la extensión real esto vendría del content script)
   const [buttonStatus, setButtonStatus] = useState('idle')
   const [queue, setQueue] = useState([])
@@ -148,6 +176,16 @@ export default function App() {
     <div className={styles.stage}>
       {/* Panel de control de la demo — no es parte del producto */}
       <div className={styles.devControls}>
+        <label htmlFor="demo-mode">Modo de prueba</label>
+        <select id="demo-mode" value={mode} disabled={pending} onChange={(event) => {
+          setMode(event.target.value)
+          setError('')
+          reset()
+        }}>
+          <option value="mock">Simulado</option>
+          <option value="local">Backend local</option>
+        </select>
+        {mode === 'mock' && <>
         <span className={styles.devLabel}>Simular</span>
         <button className={styles.devButton} onClick={simulateScan}>
           Detectar contenido dudoso
@@ -161,10 +199,25 @@ export default function App() {
         <button className={styles.devButton} onClick={reset}>
           Reiniciar
         </button>
+        </>}
       </div>
 
+      {mode === 'local' && (
+        <form className={styles.localForm} onSubmit={verifyLocal} aria-busy={pending}>
+          <h1>Probar el backend local</h1>
+          <p>Usa texto sintético. Sin claves de proveedores, una entrada válida debe mostrar el error del backend.</p>
+          <label htmlFor="verification-text">Texto de prueba</label>
+          <textarea id="verification-text" rows={5} value={text} disabled={pending}
+            onChange={(event) => setText(event.target.value)} />
+          <button className={styles.devButton} type="submit" disabled={pending}>
+            {pending ? 'Verificando…' : 'Verificar en backend local'}
+          </button>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+        </form>
+      )}
+
       {/* Feed simulado, como contexto de una red social */}
-      <div className={styles.mockFeed}>
+      {mode === 'mock' && <div className={styles.mockFeed}>
         {['Publicación 1', 'Publicación 2', 'Publicación 3'].map((p) => (
           <div key={p} className={styles.mockPost}>
             <div className={styles.mockAvatar} />
@@ -175,13 +228,13 @@ export default function App() {
             </div>
           </div>
         ))}
-      </div>
+      </div>}
 
-      <FloatingButton
+      {mode === 'mock' && <FloatingButton
         status={buttonStatus}
         alertCount={queue.length}
         onActivate={handleActivate}
-      />
+      />}
 
             {view && (
               <div className={styles.panelOverlay} onClick={handleClosePanel}>

@@ -8,6 +8,7 @@ import { storageGet, storageSet, onStorageChange } from '../lib/storage'
 import { STORAGE_KEYS, DEFAULT_SETTINGS } from '../lib/storageKeys'
 import styles from './ContentApp.module.css'
 
+const LOCAL_TEST = import.meta.env.VITE_LOCAL_EXTENSION === 'true'
 const SCAN_INTERVAL_MS = 2500
 
 function makeHistoryEntry(text, result) {
@@ -29,6 +30,9 @@ export default function ContentApp() {
   // Panel activo: { sourceText, result, fromQueue } | null
   const [activePanel, setActivePanel] = useState(null)
 
+  const selectedText = useRef('')
+  const manualPending = useRef(false)
+  const [localError, setLocalError] = useState('')
   const seenElements = useRef(new WeakMap())
   const isScanningRef = useRef(false) // evita solapar ciclos de escaneo si uno tarda más que el intervalo
 
@@ -59,6 +63,7 @@ export default function ContentApp() {
 
   // Escaneo periódico del feed (Capa 1: filtro local antes de llamar al backend)
   useEffect(() => {
+    if (LOCAL_TEST) return // Nunca programar escaneos en la compilacion local.
     if (!autoDetect) {
       setButtonStatus((s) => (s === 'scanning' ? 'idle' : s))
       return
@@ -104,17 +109,33 @@ export default function ContentApp() {
     }
 
     // Sin detecciones pendientes: verificación manual forzada por el usuario
-    const focused = findFocusedPost()
+    const focused = LOCAL_TEST ? { text: selectedText.current } : findFocusedPost()
+    if (LOCAL_TEST) {
+      if (manualPending.current) return
+      if (!focused.text) { setLocalError('Selecciona un texto antes de verificar.'); return }
+      if (focused.text.length < 10) { setLocalError('Selecciona al menos 10 caracteres para verificar.'); return }
+      manualPending.current = true
+      setLocalError('')
+    }
     if (!focused) return
 
     setButtonStatus('scanning')
     try {
-      const result = await verifyClaim(focused.text)
+      let result
+      if (LOCAL_TEST) {
+        const reply = await chrome.runtime.sendMessage({ type: 'VERIFIKA_LOCAL_VERIFY', text: focused.text })
+        if (!reply?.ok) throw new Error(reply?.error || 'No se pudo contactar con el backend local.')
+        result = reply.result
+      } else {
+        result = await verifyClaim(focused.text)
+      }
       appendToHistory(makeHistoryEntry(focused.text, result))
       setActivePanel({ sourceText: focused.text, result, fromQueue: false })
     } catch (err) {
-      console.error('[Verifika] Error en verificación manual:', err)
+      if (LOCAL_TEST) setLocalError(err.message)
+      else console.error('[Verifika] Error en verificación manual:', err)
     } finally {
+      manualPending.current = false
       setButtonStatus((s) => (s === 'alert' ? s : 'idle'))
     }
   }, [queue, appendToHistory])
@@ -146,7 +167,27 @@ export default function ContentApp() {
   }, [activePanel])
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} onPointerDownCapture={LOCAL_TEST ? () => {
+      selectedText.current = window.getSelection()?.toString().trim() || ''
+    } : undefined}>
+      {LOCAL_TEST && <div style={{ position: 'fixed', bottom: 90, right: 24, background: 'white', color: '#222', padding: 12, maxWidth: 320 }}>
+        <span>Prueba local: solo texto seleccionado; escaneo desactivado.</span>
+        <button
+          type="button"
+          disabled={buttonStatus === 'scanning'}
+          onPointerDown={(event) => event.preventDefault()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              selectedText.current = window.getSelection()?.toString().trim() || ''
+            }
+          }}
+          onClick={() => handleActivate(false)}
+          style={{ display: 'block', marginTop: 8, padding: '8px 12px' }}
+        >
+          {buttonStatus === 'scanning' ? 'Verificando…' : 'Verificar selección'}
+        </button>
+        {localError && <p role="alert">{localError}</p>}
+      </div>}
       <FloatingButton
         status={buttonStatus}
         alertCount={queue.length}
