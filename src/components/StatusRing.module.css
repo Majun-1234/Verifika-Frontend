@@ -52,7 +52,18 @@
 .icon-neutral { color: var(--color-neutral); }
 
 .confidence {
+  max-width: 90px;
+  text-align: center;
   font-family: var(--font-mono);
   font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.estimateLabel {
+  max-width: 90px;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 10px;
+  line-height: 1.2;
   color: var(--color-ink-soft);
 }

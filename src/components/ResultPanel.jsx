@@ -110,7 +110,7 @@ export default function ResultPanel({
       )}
 
       <p className={styles.disclaimer}>
-        Esta es una herramienta de apoyo, no una garantía absoluta de veracidad.
+        Es una estimación del modelo, no una garantía de veracidad.
       </p>
     </section>
   )
