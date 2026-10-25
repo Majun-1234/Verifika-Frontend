@@ -170,7 +170,7 @@ export default function ContentApp() {
     <div className={styles.root} onPointerDownCapture={LOCAL_TEST ? () => {
       selectedText.current = window.getSelection()?.toString().trim() || ''
     } : undefined}>
-      {LOCAL_TEST && <div style={{ position: 'fixed', bottom: 90, right: 24, background: 'white', color: '#222', padding: 12, maxWidth: 320 }}>
+      {LOCAL_TEST && <div style={{ position: 'fixed', zIndex: 2147483000, bottom: 90, right: 24, background: 'white', color: '#222', padding: 12, maxWidth: 320 }}>
         <span>Prueba local: solo texto seleccionado; escaneo desactivado.</span>
         <button
           type="button"
