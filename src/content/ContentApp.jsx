@@ -7,8 +7,10 @@ import { findNewPosts, findFocusedPost } from './feedScanner'
 import { storageGet, storageSet, onStorageChange } from '../lib/storage'
 import { STORAGE_KEYS, DEFAULT_SETTINGS } from '../lib/storageKeys'
 import styles from './ContentApp.module.css'
+import FacebookLocalReview from './FacebookLocalReview.jsx'
 
 const LOCAL_TEST = import.meta.env.VITE_LOCAL_EXTENSION === 'true'
+const FACEBOOK = location.hostname === 'facebook.com' || location.hostname.endsWith('.facebook.com')
 const SCAN_INTERVAL_MS = 2500
 
 function makeHistoryEntry(text, result) {
@@ -63,7 +65,7 @@ export default function ContentApp() {
 
   // Escaneo periódico del feed (Capa 1: filtro local antes de llamar al backend)
   useEffect(() => {
-    if (LOCAL_TEST) return // Nunca programar escaneos en la compilacion local.
+    if (LOCAL_TEST || FACEBOOK) return // Facebook sólo verifica tras una acción manual.
     if (!autoDetect) {
       setButtonStatus((s) => (s === 'scanning' ? 'idle' : s))
       return
@@ -101,7 +103,7 @@ export default function ContentApp() {
     return () => clearInterval(interval)
   }, [autoDetect, sensitivity, appendToHistory])
 
-  const handleActivate = useCallback(async (hasAlerts) => {
+  const handleActivate = useCallback(async (hasAlerts, reviewedText) => {
     if (hasAlerts && queue.length > 0) {
       const [first] = queue
       setActivePanel({ sourceText: first.text, result: first.result, fromQueue: true })
@@ -109,8 +111,8 @@ export default function ContentApp() {
     }
 
     // Sin detecciones pendientes: verificación manual forzada por el usuario
-    const focused = LOCAL_TEST ? { text: selectedText.current } : findFocusedPost()
-    if (LOCAL_TEST) {
+    const focused = LOCAL_TEST || FACEBOOK ? { text: reviewedText ?? selectedText.current } : findFocusedPost()
+    if (LOCAL_TEST || FACEBOOK) {
       if (manualPending.current) return
       if (!focused.text) { setLocalError('Selecciona un texto antes de verificar.'); return }
       if (focused.text.length < 10) { setLocalError('Selecciona al menos 10 caracteres para verificar.'); return }
@@ -132,7 +134,7 @@ export default function ContentApp() {
       appendToHistory(makeHistoryEntry(focused.text, result))
       setActivePanel({ sourceText: focused.text, result, fromQueue: false })
     } catch (err) {
-      if (LOCAL_TEST) setLocalError(err.message)
+      if (LOCAL_TEST || FACEBOOK) setLocalError(err.message)
       else console.error('[Verifika] Error en verificación manual:', err)
     } finally {
       manualPending.current = false
@@ -167,11 +169,13 @@ export default function ContentApp() {
   }, [activePanel])
 
   return (
-    <div className={styles.root} onPointerDownCapture={LOCAL_TEST ? () => {
+    <div className={styles.root} onPointerDownCapture={LOCAL_TEST || FACEBOOK ? () => {
       selectedText.current = window.getSelection()?.toString().trim() || ''
     } : undefined}>
-      {LOCAL_TEST && <div style={{ position: 'fixed', zIndex: 2147483000, bottom: 90, right: 24, background: 'white', color: '#222', padding: 12, maxWidth: 320 }}>
-        <span>Prueba local: solo texto seleccionado; escaneo desactivado.</span>
+      {(LOCAL_TEST || FACEBOOK) && <div style={{ position: 'fixed', zIndex: 2147483000, bottom: 90, right: 24, background: 'white', color: '#222', padding: 12, maxWidth: 320 }}>
+        <span>{FACEBOOK
+          ? 'Facebook: detección de candidatos; verificación solo manual.'
+          : 'Prueba local: solo texto seleccionado; escaneo desactivado.'}</span>
         <button
           type="button"
           disabled={buttonStatus === 'scanning'}
@@ -187,6 +191,11 @@ export default function ContentApp() {
           {buttonStatus === 'scanning' ? 'Verificando…' : 'Verificar selección'}
         </button>
         {localError && <p role="alert">{localError}</p>}
+        <FacebookLocalReview
+          busy={buttonStatus === 'scanning'}
+          canVerify={() => !manualPending.current}
+          onVerify={text => handleActivate(false, text)}
+        />
       </div>}
       <FloatingButton
         status={buttonStatus}
