@@ -15,10 +15,14 @@ export default function PopupApp() {
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    (async () => {
+    ;(async () => {
       setHistory(await storageGet(STORAGE_KEYS.HISTORY, []))
-      setAutoDetect(await storageGet(STORAGE_KEYS.AUTO_DETECT, DEFAULT_SETTINGS.autoDetect))
-      setSensitivity(await storageGet(STORAGE_KEYS.SENSITIVITY, DEFAULT_SETTINGS.sensitivity))
+      setAutoDetect(
+        await storageGet(STORAGE_KEYS.AUTO_DETECT, DEFAULT_SETTINGS.autoDetect)
+      )
+      setSensitivity(
+        await storageGet(STORAGE_KEYS.SENSITIVITY, DEFAULT_SETTINGS.sensitivity)
+      )
       setLoaded(true)
     })()
   }, [])

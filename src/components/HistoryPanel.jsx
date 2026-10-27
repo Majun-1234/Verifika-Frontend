@@ -6,7 +6,12 @@ import styles from './HistoryPanel.module.css'
  * Lista las verificaciones anteriores; onSelect abre el detalle de una,
  * onDelete elimina una entrada individual del historial.
  */
-export default function HistoryPanel({ items = [], onSelect, onDelete, onClearAll }) {
+export default function HistoryPanel({
+  items = [],
+  onSelect,
+  onDelete,
+  onClearAll,
+}) {
   return (
     <section className={styles.panel} aria-label="Historial de verificaciones">
       <header className={styles.header}>
@@ -20,7 +25,9 @@ export default function HistoryPanel({ items = [], onSelect, onDelete, onClearAl
 
       {items.length === 0 ? (
         <div className={styles.empty}>
-          <span className={styles.emptyIcon} aria-hidden="true">🕓</span>
+          <span className={styles.emptyIcon} aria-hidden="true">
+            🕓
+          </span>
           <p className={styles.emptyText}>
             Todavía no has verificado ninguna publicación.
           </p>

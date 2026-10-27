@@ -38,7 +38,11 @@ export default function ResultPanel({
       <header className={styles.header}>
         <span className={styles.eyebrow}>Verifika</span>
         {onClose && (
-          <button className={styles.close} onClick={onClose} aria-label="Cerrar panel">
+          <button
+            className={styles.close}
+            onClick={onClose}
+            aria-label="Cerrar panel"
+          >
             ×
           </button>
         )}
@@ -46,7 +50,11 @@ export default function ResultPanel({
 
       {sourceText && (
         <blockquote className={styles.sourceQuote}>
-          “{sourceText.length > 160 ? `${sourceText.slice(0, 160)}…` : sourceText}”
+          “
+          {sourceText.length > 160
+            ? `${sourceText.slice(0, 160)}…`
+            : sourceText}
+          ”
         </blockquote>
       )}
 
@@ -75,7 +83,9 @@ export default function ResultPanel({
         aria-expanded={expanded}
       >
         {expanded ? 'Ocultar detalle' : 'Ver más detalle'}
-        <span className={styles.chevron} data-open={expanded}>⌄</span>
+        <span className={styles.chevron} data-open={expanded}>
+          ⌄
+        </span>
       </button>
 
       {expanded && (

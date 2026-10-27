@@ -11,7 +11,11 @@ export default function HistoryItem({ item, onSelect, onDelete }) {
   return (
     <li className={styles.row}>
       <button className={styles.main} onClick={() => onSelect(item)}>
-        <span className={styles.thumb} data-verdict={item.verdict} aria-hidden="true">
+        <span
+          className={styles.thumb}
+          data-verdict={item.verdict}
+          aria-hidden="true"
+        >
           {item.thumbnailText ?? item.source?.[0]?.toUpperCase() ?? '?'}
         </span>
 
@@ -21,7 +25,9 @@ export default function HistoryItem({ item, onSelect, onDelete }) {
             <span className={styles.verdictTag} data-verdict={item.verdict}>
               {VERDICT_LABEL[item.verdict]}
             </span>
-            <span className={styles.dot} aria-hidden="true">·</span>
+            <span className={styles.dot} aria-hidden="true">
+              ·
+            </span>
             <span className={styles.date}>{item.date}</span>
           </span>
         </span>

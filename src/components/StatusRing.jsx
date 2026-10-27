@@ -20,21 +20,38 @@ export default function StatusRing({ verdict = 'neutral', confidence = 0 }) {
 
   return (
     <div className={styles.wrap}>
-      <svg viewBox="0 0 128 128" className={styles.svg} role="img" aria-label={isNeutral ? 'No concluyente' : `${config.label}, ${confidence}% de confianza estimada por IA`}>
+      <svg
+        viewBox="0 0 128 128"
+        className={styles.svg}
+        role="img"
+        aria-label={
+          isNeutral
+            ? 'No concluyente'
+            : `${config.label}, ${confidence}% de confianza estimada por IA`
+        }
+      >
         <circle cx="64" cy="64" r={radius} className={styles.track} />
-        {!isNeutral && <circle
-          cx="64"
-          cy="64"
-          r={radius}
-          className={styles[`arc-${verdict}`]}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-        />}
+        {!isNeutral && (
+          <circle
+            cx="64"
+            cy="64"
+            r={radius}
+            className={styles[`arc-${verdict}`]}
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+          />
+        )}
       </svg>
       <div className={styles.center}>
         <span className={styles[`icon-${verdict}`]}>{config.icon}</span>
-        <span className={styles.confidence}>{isNeutral ? 'No concluyente' : `${confidence}%`}</span>
-        {!isNeutral && <span className={styles.estimateLabel}>Confianza estimada por IA</span>}
+        <span className={styles.confidence}>
+          {isNeutral ? 'No concluyente' : `${confidence}%`}
+        </span>
+        {!isNeutral && (
+          <span className={styles.estimateLabel}>
+            Confianza estimada por IA
+          </span>
+        )}
       </div>
     </div>
   )

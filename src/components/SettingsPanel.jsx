@@ -51,7 +51,11 @@ export default function SettingsPanel({
 
       <div className={styles.section} data-disabled={!autoDetect}>
         <span className={styles.blockLabel}>Sensibilidad del filtro</span>
-        <div className={styles.segmented} role="radiogroup" aria-label="Sensibilidad del filtro">
+        <div
+          className={styles.segmented}
+          role="radiogroup"
+          aria-label="Sensibilidad del filtro"
+        >
           {SENSITIVITY_OPTIONS.map((opt) => (
             <button
               key={opt.value}
@@ -67,21 +71,32 @@ export default function SettingsPanel({
           ))}
         </div>
         <p className={styles.hint}>
-          Más alta detecta más publicaciones dudosas, pero puede marcar contenido que en realidad es confiable.
+          Más alta detecta más publicaciones dudosas, pero puede marcar
+          contenido que en realidad es confiable.
         </p>
       </div>
 
       <div className={styles.section}>
         <span className={styles.blockLabel}>Privacidad</span>
         <p className={styles.privacyText}>
-          El contenido que analizas se procesa para generar cada resultado y no se comparte con terceros
-          fuera de las fuentes de verificación. Puedes borrar tu historial cuando quieras.
+          El contenido que analizas se procesa para generar cada resultado y no
+          se comparte con terceros fuera de las fuentes de verificación. Puedes
+          borrar tu historial cuando quieras.
         </p>
-        <button className={styles.dangerButton} onClick={handleClearClick} disabled={historyCount === 0}>
-          {confirmingClear ? '¿Seguro? Toca para confirmar' : `Borrar historial (${historyCount})`}
+        <button
+          className={styles.dangerButton}
+          onClick={handleClearClick}
+          disabled={historyCount === 0}
+        >
+          {confirmingClear
+            ? '¿Seguro? Toca para confirmar'
+            : `Borrar historial (${historyCount})`}
         </button>
         {confirmingClear && (
-          <button className={styles.cancelLink} onClick={() => setConfirmingClear(false)}>
+          <button
+            className={styles.cancelLink}
+            onClick={() => setConfirmingClear(false)}
+          >
             Cancelar
           </button>
         )}

@@ -8,7 +8,9 @@ for (const mode of ['production', 'content', 'background']) {
     mode,
     define: {
       'import.meta.env.VITE_LOCAL_EXTENSION': JSON.stringify('true'),
-      'import.meta.env.VITE_API_BASE_URL': JSON.stringify('http://127.0.0.1:7071'),
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(
+        'http://127.0.0.1:7071'
+      ),
     },
     build: { outDir },
   })
@@ -16,5 +18,10 @@ for (const mode of ['production', 'content', 'background']) {
 const manifest = JSON.parse(await readFile('public/manifest.json', 'utf8'))
 manifest.name += ' (prueba local manual)'
 manifest.host_permissions = ['http://127.0.0.1/*']
-await writeFile(outDir + '/manifest.json', JSON.stringify(manifest, null, 2) + '\n')
-console.log('Extension local preparada en ' + outDir + '; sin escaneo automatico.')
+await writeFile(
+  outDir + '/manifest.json',
+  JSON.stringify(manifest, null, 2) + '\n'
+)
+console.log(
+  'Extension local preparada en ' + outDir + '; sin escaneo automatico.'
+)

@@ -5,24 +5,31 @@ export function createFacebookLocalReview(hostname, now) {
   const queue = []
   let pending = false
   let closed = false
-  const scan = createFacebookDiagnostic(hostname, now, candidate => {
-    if (!closed && queue.length < 20 && !queue.some(item => item.hash === candidate.hash)) {
+  const scan = createFacebookDiagnostic(hostname, now, (candidate) => {
+    if (
+      !closed &&
+      queue.length < 20 &&
+      !queue.some((item) => item.hash === candidate.hash)
+    ) {
       queue.push({ ...candidate, state: 'detected' })
     }
   })
   if (!scan) return null
   return {
-    scan: scope => closed ? Promise.resolve(null) : scan(scope),
+    scan: (scope) => (closed ? Promise.resolve(null) : scan(scope)),
     count: () => queue.length,
     review() {
       if (closed || pending || !queue.length) return null
       queue[0].state = 'presented'
       return { ...queue[0] }
     },
-    dismiss() { if (!pending) queue.shift() },
+    dismiss() {
+      if (!pending) queue.shift()
+    },
     async confirm(client, canStart = () => true) {
       const item = queue[0]
-      if (closed || pending || item?.state !== 'presented' || !canStart()) return false
+      if (closed || pending || item?.state !== 'presented' || !canStart())
+        return false
       pending = true
       item.state = 'attempted' // No significa resultado correcto ni contenido verificado.
       try {
@@ -33,6 +40,9 @@ export function createFacebookLocalReview(hostname, now) {
         pending = false
       }
     },
-    close() { closed = true; queue.length = 0 },
+    close() {
+      closed = true
+      queue.length = 0
+    },
   }
 }

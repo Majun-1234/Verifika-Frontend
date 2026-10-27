@@ -9,43 +9,90 @@ import react from '@vitejs/plugin-react'
 const bundles = new Map()
 for (const local of [false, true]) {
   const result = await build({
-    configFile: false, publicDir: false, logLevel: 'silent', plugins: [react()],
-    define: { 'import.meta.env.VITE_LOCAL_EXTENSION': JSON.stringify(String(local)) },
-    build: { write: false, minify: false,
-      lib: { entry: 'src/content/ContentApp.jsx', formats: ['cjs'], fileName: () => 'test.cjs' },
+    configFile: false,
+    publicDir: false,
+    logLevel: 'silent',
+    plugins: [react()],
+    define: {
+      'import.meta.env.VITE_LOCAL_EXTENSION': JSON.stringify(String(local)),
+    },
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: 'src/content/ContentApp.jsx',
+        formats: ['cjs'],
+        fileName: () => 'test.cjs',
+      },
       rollupOptions: { external: (_id, importer) => !!importer },
     },
   })
   const outputs = Array.isArray(result) ? result : [result]
-  bundles.set(local, outputs.flatMap(output => output.output).find(file => file.type === 'chunk').code)
+  bundles.set(
+    local,
+    outputs
+      .flatMap((output) => output.output)
+      .find((file) => file.type === 'chunk').code
+  )
 }
 
 function mount(hostname, autoDetect, local = false) {
-  const effects = [], intervals = [], calls = []
+  const effects = [],
+    intervals = [],
+    calls = []
   let states = 0
   const jsx = (type, props) => ({ type, props })
   const hooks = {
-    useState(initial) { return [states++ === 0 ? autoDetect : initial, () => {}] },
-    useRef: value => ({ current: value }), useCallback: fn => fn,
-    useEffect: fn => effects.push(fn),
+    useState(initial) {
+      return [states++ === 0 ? autoDetect : initial, () => {}]
+    },
+    useRef: (value) => ({ current: value }),
+    useCallback: (fn) => fn,
+    useEffect: (fn) => effects.push(fn),
   }
-  const client = async text => { calls.push(text); return { verdict: 'neutral' } }
+  const client = async (text) => {
+    calls.push(text)
+    return { verdict: 'neutral' }
+  }
   const modules = {
     react: hooks,
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '../lib/apiClient': { verifyClaim: client },
     '../lib/keywordFilter': { looksSuspicious: () => true },
-    './feedScanner': { findNewPosts: () => [{ text: 'Texto sintético genérico' }], findFocusedPost: () => ({ text: 'Texto enfocado' }) },
-    '../lib/storage': { storageGet: async (_key, fallback) => fallback, storageSet: async () => {}, onStorageChange: () => () => {} },
-    '../lib/storageKeys': { STORAGE_KEYS: {}, DEFAULT_SETTINGS: { autoDetect: true, sensitivity: 'medium' } },
+    './feedScanner': {
+      findNewPosts: () => [{ text: 'Texto sintético genérico' }],
+      findFocusedPost: () => ({ text: 'Texto enfocado' }),
+    },
+    '../lib/storage': {
+      storageGet: async (_key, fallback) => fallback,
+      storageSet: async () => {},
+      onStorageChange: () => () => {},
+    },
+    '../lib/storageKeys': {
+      STORAGE_KEYS: {},
+      DEFAULT_SETTINGS: { autoDetect: true, sensitivity: 'medium' },
+    },
   }
   const module = { exports: {} }
   const context = {
-    module, exports: module.exports,
-    require: id => modules[id] ?? { default: id, __esModule: true },
-    location: { hostname }, window: { getSelection: () => 'Texto seleccionado sintético' },
-    setInterval: fn => { intervals.push(fn); return intervals.length }, clearInterval() {},
-    chrome: { runtime: { sendMessage: async message => ({ ok: true, result: await client(message.text) }) } },
+    module,
+    exports: module.exports,
+    require: (id) => modules[id] ?? { default: id, __esModule: true },
+    location: { hostname },
+    window: { getSelection: () => 'Texto seleccionado sintético' },
+    setInterval: (fn) => {
+      intervals.push(fn)
+      return intervals.length
+    },
+    clearInterval() {},
+    chrome: {
+      runtime: {
+        sendMessage: async (message) => ({
+          ok: true,
+          result: await client(message.text),
+        }),
+      },
+    },
     console,
   }
   vm.runInNewContext(bundles.get(local), context)
@@ -61,18 +108,21 @@ function nodes(tree) {
   return [tree, ...children.flatMap(nodes)]
 }
 
-for (const local of [false, true]) for (const auto of [false, true]) {
-  test(`Facebook: ningún intervalo automático de verificación (local=${local}, AUTO_DETECT=${auto})`, async () => {
-    const app = mount('www.facebook.com', auto, local)
-    assert.equal(app.intervals.length, 0)
-    assert.equal(app.calls.length, 0)
-    const review = nodes(app.tree).find(node => typeof node.props?.onVerify === 'function')
-    assert.ok(review, 'La revisión existe independientemente de AUTO_DETECT')
-    // Simula exclusivamente la confirmación que el controlador ya exige tras revisar.
-    await review.props.onVerify('Texto confirmado sintético')
-    assert.deepEqual(app.calls, ['Texto confirmado sintético'])
-  })
-}
+for (const local of [false, true])
+  for (const auto of [false, true]) {
+    test(`Facebook: ningún intervalo automático de verificación (local=${local}, AUTO_DETECT=${auto})`, async () => {
+      const app = mount('www.facebook.com', auto, local)
+      assert.equal(app.intervals.length, 0)
+      assert.equal(app.calls.length, 0)
+      const review = nodes(app.tree).find(
+        (node) => typeof node.props?.onVerify === 'function'
+      )
+      assert.ok(review, 'La revisión existe independientemente de AUTO_DETECT')
+      // Simula exclusivamente la confirmación que el controlador ya exige tras revisar.
+      await review.props.onVerify('Texto confirmado sintético')
+      assert.deepEqual(app.calls, ['Texto confirmado sintético'])
+    })
+  }
 
 for (const host of ['www.instagram.com', 'x.com', 'www.tiktok.com']) {
   test(`${host}: conserva el escaneo normal y respeta AUTO_DETECT`, async () => {
@@ -89,7 +139,10 @@ for (const local of [false, true]) {
   test(`Facebook: selección manual conservada (local=${local})`, async () => {
     const app = mount('facebook.com', false, local)
     app.tree.props.onPointerDownCapture()
-    const button = nodes(app.tree).find(node => node.type === 'button' && typeof node.props.onPointerDown === 'function')
+    const button = nodes(app.tree).find(
+      (node) =>
+        node.type === 'button' && typeof node.props.onPointerDown === 'function'
+    )
     assert.ok(button)
     await button.props.onClick()
     assert.deepEqual(app.calls, ['Texto seleccionado sintético'])

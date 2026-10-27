@@ -10,7 +10,8 @@ function loadStoredPosition() {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw)
-    if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') return parsed
+    if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number')
+      return parsed
   } catch {
     // localStorage no disponible o corrupto — se ignora y se usa la posición por defecto
   }
@@ -44,8 +45,14 @@ function clamp(pos, size = 56) {
  * En una extensión real, la posición se guardaría con chrome.storage en vez de
  * localStorage, para que persista entre pestañas y sitios.
  */
-export default function FloatingButton({ status = 'idle', alertCount = 0, onActivate }) {
-  const [position, setPosition] = useState(() => loadStoredPosition() ?? defaultPosition())
+export default function FloatingButton({
+  status = 'idle',
+  alertCount = 0,
+  onActivate,
+}) {
+  const [position, setPosition] = useState(
+    () => loadStoredPosition() ?? defaultPosition()
+  )
   const [dragging, setDragging] = useState(false)
   const dragState = useRef(null)
   const buttonRef = useRef(null)
@@ -64,17 +71,20 @@ export default function FloatingButton({ status = 'idle', alertCount = 0, onActi
     }
   }, [])
 
-  const handlePointerDown = useCallback((e) => {
-    buttonRef.current?.setPointerCapture(e.pointerId)
-    dragState.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: position.x,
-      originY: position.y,
-      moved: false,
-    }
-    setDragging(true)
-  }, [position])
+  const handlePointerDown = useCallback(
+    (e) => {
+      buttonRef.current?.setPointerCapture(e.pointerId)
+      dragState.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        originX: position.x,
+        originY: position.y,
+        moved: false,
+      }
+      setDragging(true)
+    },
+    [position]
+  )
 
   const handlePointerMove = useCallback((e) => {
     if (!dragState.current) return
@@ -86,23 +96,31 @@ export default function FloatingButton({ status = 'idle', alertCount = 0, onActi
     }
 
     if (dragState.current.moved) {
-      setPosition(clamp({ x: dragState.current.originX + dx, y: dragState.current.originY + dy }))
+      setPosition(
+        clamp({
+          x: dragState.current.originX + dx,
+          y: dragState.current.originY + dy,
+        })
+      )
     }
   }, [])
 
-  const handlePointerUp = useCallback((e) => {
-    buttonRef.current?.releasePointerCapture(e.pointerId)
-    const wasDrag = dragState.current?.moved
-    setDragging(false)
+  const handlePointerUp = useCallback(
+    (e) => {
+      buttonRef.current?.releasePointerCapture(e.pointerId)
+      const wasDrag = dragState.current?.moved
+      setDragging(false)
 
-    if (wasDrag) {
-      persistPosition(position)
-    } else {
-      onActivate?.(alertCount > 0)
-    }
+      if (wasDrag) {
+        persistPosition(position)
+      } else {
+        onActivate?.(alertCount > 0)
+      }
 
-    dragState.current = null
-  }, [position, persistPosition, onActivate, alertCount])
+      dragState.current = null
+    },
+    [position, persistPosition, onActivate, alertCount]
+  )
 
   return (
     <button

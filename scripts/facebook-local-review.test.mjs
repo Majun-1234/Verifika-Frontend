@@ -9,13 +9,20 @@ test('dos atributos, nodo recreado y espacios: una invitación, sin cliente auto
   const model = createFacebookLocalReview('www.facebook.com', () => 0)
   const node = { innerText: text }
   let calls = 0
-  const client = async value => { calls++; assert.equal(value, text) }
+  const client = async (value) => {
+    calls++
+    assert.equal(value, text)
+  }
   await model.scan(scope(node, node))
   await model.scan(scope({ innerText: text.replaceAll(' ', '  ') }))
   assert.equal(model.count(), 1)
   assert.equal(await model.confirm(client), false) // No se revisó aún.
   assert.equal(calls, 0)
-  assert.deepEqual(model.review(), { hash: model.review().hash, text, state: 'presented' })
+  assert.deepEqual(model.review(), {
+    hash: model.review().hash,
+    text,
+    state: 'presented',
+  })
   assert.equal(calls, 0)
   assert.equal(await model.confirm(client, () => false), false)
   assert.equal(calls, 0)
@@ -28,7 +35,12 @@ test('dos atributos, nodo recreado y espacios: una invitación, sin cliente auto
 })
 
 test('filtro medio, dominio, descarte y textos sin persistencia', async () => {
-  for (const host of ['instagram.com', 'x.com', 'tiktok.com', 'facebook.com.example.org']) {
+  for (const host of [
+    'instagram.com',
+    'x.com',
+    'tiktok.com',
+    'facebook.com.example.org',
+  ]) {
     assert.equal(createFacebookLocalReview(host), null)
   }
   const model = createFacebookLocalReview('facebook.com')
@@ -48,7 +60,12 @@ test('un intento explícito en curso, sin reintentos ante errores', async () => 
   model.review()
   let release
   let calls = 0
-  const client = () => { calls++; return new Promise(resolve => { release = resolve }) }
+  const client = () => {
+    calls++
+    return new Promise((resolve) => {
+      release = resolve
+    })
+  }
   const pending = model.confirm(client)
   assert.equal(await model.confirm(client), false)
   model.dismiss()
@@ -58,7 +75,13 @@ test('un intento explícito en curso, sin reintentos ante errores', async () => 
   assert.equal(calls, 1)
   await model.scan(scope({ innerText: text + ' Otro.' }))
   model.review()
-  await assert.rejects(model.confirm(async () => { calls++; throw new Error('simulado') }), /simulado/)
+  await assert.rejects(
+    model.confirm(async () => {
+      calls++
+      throw new Error('simulado')
+    }),
+    /simulado/
+  )
   assert.equal(model.count(), 0)
   assert.equal(await model.confirm(client), false)
   assert.equal(calls, 2)
@@ -71,8 +94,12 @@ test('captura revisada no cambia al mutar DOM; cola acotada', async () => {
   model.review()
   node.innerText = 'Texto cambiado mientras se revisa.'
   await model.scan(scope(node))
-  await model.confirm(async value => assert.equal(value, text))
-  await model.scan(scope(...Array.from({ length: 30 }, (_, i) => ({ innerText: `${text} ${i}` }))))
+  await model.confirm(async (value) => assert.equal(value, text))
+  await model.scan(
+    scope(
+      ...Array.from({ length: 30 }, (_, i) => ({ innerText: `${text} ${i}` }))
+    )
+  )
   assert.equal(model.count(), 20)
 })
 

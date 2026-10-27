@@ -28,7 +28,7 @@
   transition: opacity 0.15s ease;
 }
 
-.section[data-disabled="true"] {
+.section[data-disabled='true'] {
   opacity: 0.5;
 }
 
@@ -62,7 +62,7 @@
   cursor: pointer;
 }
 
-.segment[data-active="true"] {
+.segment[data-active='true'] {
   background: var(--color-surface);
   color: var(--color-ink);
   box-shadow: 0 1px 2px rgba(31, 41, 51, 0.12);
