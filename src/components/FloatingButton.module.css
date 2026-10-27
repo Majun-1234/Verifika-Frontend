@@ -11,19 +11,26 @@
   justify-content: center;
   cursor: grab;
   z-index: 2147483000; /* por encima del contenido del host, en contexto de extensión */
-  box-shadow: 0 2px 6px rgba(31, 41, 51, 0.18), 0 10px 24px rgba(31, 41, 51, 0.16);
+  box-shadow:
+    0 2px 6px rgba(31, 41, 51, 0.18),
+    0 10px 24px rgba(31, 41, 51, 0.16);
   touch-action: none;
-  transition: background 0.2s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
 }
 
 .button:hover {
   transform: scale(1.04);
 }
 
-.button[data-dragging="true"] {
+.button[data-dragging='true'] {
   cursor: grabbing;
   transform: scale(1.06);
-  box-shadow: 0 4px 10px rgba(31, 41, 51, 0.22), 0 16px 32px rgba(31, 41, 51, 0.2);
+  box-shadow:
+    0 4px 10px rgba(31, 41, 51, 0.22),
+    0 16px 32px rgba(31, 41, 51, 0.2);
 }
 
 .icon {
@@ -41,14 +48,14 @@
 }
 
 /* Estado: analizando — pulso sutil */
-.button[data-status="scanning"] .ring {
+.button[data-status='scanning'] .ring {
   opacity: 1;
   border-color: var(--color-action);
   animation: pulse 1.6s ease-out infinite;
 }
 
 /* Estado: alerta — cambia de color, sin pulso (evita ser molesto) */
-.button[data-status="alert"] {
+.button[data-status='alert'] {
   background: var(--color-alert);
 }
 
@@ -88,7 +95,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button[data-status="scanning"] .ring {
+  .button[data-status='scanning'] .ring {
     animation: none;
     opacity: 0.5;
   }

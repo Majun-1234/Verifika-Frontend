@@ -8,12 +8,7 @@ export default function SourceChip({ name, domain, url, stance }) {
   }[stance]
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      className={styles.chip}
-    >
+    <a href={url} target="_blank" rel="noreferrer" className={styles.chip}>
       <span className={styles.favicon} aria-hidden="true">
         {domain?.[0]?.toUpperCase() ?? '?'}
       </span>

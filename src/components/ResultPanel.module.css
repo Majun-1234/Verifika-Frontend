@@ -173,7 +173,7 @@
   font-size: 14px;
 }
 
-.chevron[data-open="true"] {
+.chevron[data-open='true'] {
   transform: rotate(180deg);
 }
 

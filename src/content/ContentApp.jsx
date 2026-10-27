@@ -10,7 +10,9 @@ import styles from './ContentApp.module.css'
 import FacebookLocalReview from './FacebookLocalReview.jsx'
 
 const LOCAL_TEST = import.meta.env.VITE_LOCAL_EXTENSION === 'true'
-const FACEBOOK = location.hostname === 'facebook.com' || location.hostname.endsWith('.facebook.com')
+const FACEBOOK =
+  location.hostname === 'facebook.com' ||
+  location.hostname.endsWith('.facebook.com')
 const SCAN_INTERVAL_MS = 2500
 
 function makeHistoryEntry(text, result) {
@@ -18,7 +20,10 @@ function makeHistoryEntry(text, result) {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     verdict: result.verdict,
     snippet: text.slice(0, 90),
-    date: new Date().toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }),
+    date: new Date().toLocaleDateString('es-CL', {
+      day: '2-digit',
+      month: 'short',
+    }),
     resultData: result,
     thumbnailText: text.trim()[0]?.toUpperCase() ?? '?',
   }
@@ -42,15 +47,25 @@ export default function ContentApp() {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const stored = await storageGet(STORAGE_KEYS.AUTO_DETECT, DEFAULT_SETTINGS.autoDetect)
-      const storedSensitivity = await storageGet(STORAGE_KEYS.SENSITIVITY, DEFAULT_SETTINGS.sensitivity)
+      const stored = await storageGet(
+        STORAGE_KEYS.AUTO_DETECT,
+        DEFAULT_SETTINGS.autoDetect
+      )
+      const storedSensitivity = await storageGet(
+        STORAGE_KEYS.SENSITIVITY,
+        DEFAULT_SETTINGS.sensitivity
+      )
       if (!cancelled) {
         setAutoDetect(stored)
         setSensitivity(storedSensitivity)
       }
     })()
-    const offAuto = onStorageChange(STORAGE_KEYS.AUTO_DETECT, (v) => setAutoDetect(v ?? DEFAULT_SETTINGS.autoDetect))
-    const offSens = onStorageChange(STORAGE_KEYS.SENSITIVITY, (v) => setSensitivity(v ?? DEFAULT_SETTINGS.sensitivity))
+    const offAuto = onStorageChange(STORAGE_KEYS.AUTO_DETECT, (v) =>
+      setAutoDetect(v ?? DEFAULT_SETTINGS.autoDetect)
+    )
+    const offSens = onStorageChange(STORAGE_KEYS.SENSITIVITY, (v) =>
+      setSensitivity(v ?? DEFAULT_SETTINGS.sensitivity)
+    )
     return () => {
       cancelled = true
       offAuto()
@@ -67,6 +82,7 @@ export default function ContentApp() {
   useEffect(() => {
     if (LOCAL_TEST || FACEBOOK) return // Facebook sólo verifica tras una acción manual.
     if (!autoDetect) {
+      // oxlint-disable-next-line react/set-state-in-effect -- Conserva el reset visual existente al desactivar el escaneo; no cancela verificaciones en curso.
       setButtonStatus((s) => (s === 'scanning' ? 'idle' : s))
       return
     }
@@ -77,7 +93,9 @@ export default function ContentApp() {
       const fresh = findNewPosts(seenElements.current)
       if (fresh.length === 0) return
 
-      const suspicious = fresh.filter((post) => looksSuspicious(post.text, sensitivity))
+      const suspicious = fresh.filter((post) =>
+        looksSuspicious(post.text, sensitivity)
+      )
       if (suspicious.length === 0) return
 
       isScanningRef.current = true
@@ -92,7 +110,10 @@ export default function ContentApp() {
           setQueue((prev) => [...prev, { text: post.text, result }])
           setButtonStatus('alert')
         } catch (err) {
-          console.error('[Verifika] Error al verificar publicación detectada:', err)
+          console.error(
+            '[Verifika] Error al verificar publicación detectada:',
+            err
+          )
         }
       }
 
@@ -103,51 +124,77 @@ export default function ContentApp() {
     return () => clearInterval(interval)
   }, [autoDetect, sensitivity, appendToHistory])
 
-  const handleActivate = useCallback(async (hasAlerts, reviewedText) => {
-    if (hasAlerts && queue.length > 0) {
-      const [first] = queue
-      setActivePanel({ sourceText: first.text, result: first.result, fromQueue: true })
-      return
-    }
-
-    // Sin detecciones pendientes: verificación manual forzada por el usuario
-    const focused = LOCAL_TEST || FACEBOOK ? { text: reviewedText ?? selectedText.current } : findFocusedPost()
-    if (LOCAL_TEST || FACEBOOK) {
-      if (manualPending.current) return
-      if (!focused.text) { setLocalError('Selecciona un texto antes de verificar.'); return }
-      if (focused.text.length < 10) { setLocalError('Selecciona al menos 10 caracteres para verificar.'); return }
-      manualPending.current = true
-      setLocalError('')
-    }
-    if (!focused) return
-
-    setButtonStatus('scanning')
-    try {
-      let result
-      if (LOCAL_TEST) {
-        const reply = await chrome.runtime.sendMessage({ type: 'VERIFIKA_LOCAL_VERIFY', text: focused.text })
-        if (!reply?.ok) throw new Error(reply?.error || 'No se pudo contactar con el backend local.')
-        result = reply.result
-      } else {
-        result = await verifyClaim(focused.text)
+  const handleActivate = useCallback(
+    async (hasAlerts, reviewedText) => {
+      if (hasAlerts && queue.length > 0) {
+        const [first] = queue
+        setActivePanel({
+          sourceText: first.text,
+          result: first.result,
+          fromQueue: true,
+        })
+        return
       }
-      appendToHistory(makeHistoryEntry(focused.text, result))
-      setActivePanel({ sourceText: focused.text, result, fromQueue: false })
-    } catch (err) {
-      if (LOCAL_TEST || FACEBOOK) setLocalError(err.message)
-      else console.error('[Verifika] Error en verificación manual:', err)
-    } finally {
-      manualPending.current = false
-      setButtonStatus((s) => (s === 'alert' ? s : 'idle'))
-    }
-  }, [queue, appendToHistory])
+
+      // Sin detecciones pendientes: verificación manual forzada por el usuario
+      const focused =
+        LOCAL_TEST || FACEBOOK
+          ? { text: reviewedText ?? selectedText.current }
+          : findFocusedPost()
+      if (LOCAL_TEST || FACEBOOK) {
+        if (manualPending.current) return
+        if (!focused.text) {
+          setLocalError('Selecciona un texto antes de verificar.')
+          return
+        }
+        if (focused.text.length < 10) {
+          setLocalError('Selecciona al menos 10 caracteres para verificar.')
+          return
+        }
+        manualPending.current = true
+        setLocalError('')
+      }
+      if (!focused) return
+
+      setButtonStatus('scanning')
+      try {
+        let result
+        if (LOCAL_TEST) {
+          const reply = await chrome.runtime.sendMessage({
+            type: 'VERIFIKA_LOCAL_VERIFY',
+            text: focused.text,
+          })
+          if (!reply?.ok)
+            throw new Error(
+              reply?.error || 'No se pudo contactar con el backend local.'
+            )
+          result = reply.result
+        } else {
+          result = await verifyClaim(focused.text)
+        }
+        appendToHistory(makeHistoryEntry(focused.text, result))
+        setActivePanel({ sourceText: focused.text, result, fromQueue: false })
+      } catch (err) {
+        if (LOCAL_TEST || FACEBOOK) setLocalError(err.message)
+        else console.error('[Verifika] Error en verificación manual:', err)
+      } finally {
+        manualPending.current = false
+        setButtonStatus((s) => (s === 'alert' ? s : 'idle'))
+      }
+    },
+    [queue, appendToHistory]
+  )
 
   // Pasa a la siguiente detección de la cola sin cerrar el panel.
   const handleNext = useCallback(() => {
     setQueue((prev) => {
       const rest = prev.slice(1)
       if (rest.length > 0) {
-        setActivePanel({ sourceText: rest[0].text, result: rest[0].result, fromQueue: true })
+        setActivePanel({
+          sourceText: rest[0].text,
+          result: rest[0].result,
+          fromQueue: true,
+        })
       } else {
         setActivePanel(null)
         setButtonStatus('idle')
@@ -169,34 +216,60 @@ export default function ContentApp() {
   }, [activePanel])
 
   return (
-    <div className={styles.root} onPointerDownCapture={LOCAL_TEST || FACEBOOK ? () => {
-      selectedText.current = window.getSelection()?.toString().trim() || ''
-    } : undefined}>
-      {(LOCAL_TEST || FACEBOOK) && <div style={{ position: 'fixed', zIndex: 2147483000, bottom: 90, right: 24, background: 'white', color: '#222', padding: 12, maxWidth: 320 }}>
-        <span>{FACEBOOK
-          ? 'Facebook: detección de candidatos; verificación solo manual.'
-          : 'Prueba local: solo texto seleccionado; escaneo desactivado.'}</span>
-        <button
-          type="button"
-          disabled={buttonStatus === 'scanning'}
-          onPointerDown={(event) => event.preventDefault()}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              selectedText.current = window.getSelection()?.toString().trim() || ''
+    <div
+      className={styles.root}
+      onPointerDownCapture={
+        LOCAL_TEST || FACEBOOK
+          ? () => {
+              selectedText.current =
+                window.getSelection()?.toString().trim() || ''
             }
+          : undefined
+      }
+    >
+      {(LOCAL_TEST || FACEBOOK) && (
+        <div
+          style={{
+            position: 'fixed',
+            zIndex: 2147483000,
+            bottom: 90,
+            right: 24,
+            background: 'white',
+            color: '#222',
+            padding: 12,
+            maxWidth: 320,
           }}
-          onClick={() => handleActivate(false)}
-          style={{ display: 'block', marginTop: 8, padding: '8px 12px' }}
         >
-          {buttonStatus === 'scanning' ? 'Verificando…' : 'Verificar selección'}
-        </button>
-        {localError && <p role="alert">{localError}</p>}
-        <FacebookLocalReview
-          busy={buttonStatus === 'scanning'}
-          canVerify={() => !manualPending.current}
-          onVerify={text => handleActivate(false, text)}
-        />
-      </div>}
+          <span>
+            {FACEBOOK
+              ? 'Facebook: detección de candidatos; verificación solo manual.'
+              : 'Prueba local: solo texto seleccionado; escaneo desactivado.'}
+          </span>
+          <button
+            type="button"
+            disabled={buttonStatus === 'scanning'}
+            onPointerDown={(event) => event.preventDefault()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                selectedText.current =
+                  window.getSelection()?.toString().trim() || ''
+              }
+            }}
+            onClick={() => handleActivate(false)}
+            style={{ display: 'block', marginTop: 8, padding: '8px 12px' }}
+          >
+            {buttonStatus === 'scanning'
+              ? 'Verificando…'
+              : 'Verificar selección'}
+          </button>
+          {localError && <p role="alert">{localError}</p>}
+          <FacebookLocalReview
+            busy={buttonStatus === 'scanning'}
+            canVerify={() => !manualPending.current}
+            onVerify={(text) => handleActivate(false, text)}
+          />
+        </div>
+      )}
       <FloatingButton
         status={buttonStatus}
         alertCount={queue.length}

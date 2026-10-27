@@ -1,0 +1,101 @@
+# Solo validacion. Las PR de Azure Repos se configuraran mediante Branch Policies.
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - src/**
+      - public/**
+      - scripts/**
+      - package.json
+      - package-lock.json
+      - vite.config.js
+      - index.html
+      - popup.html
+      - .oxlintrc.json
+      - .prettierrc.json
+      - .prettierignore
+      - .husky/**
+      - azure-pipelines-frontend.yml
+
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  HUSKY: '0'
+
+stages:
+  - stage: Validate
+    displayName: Validar frontend sin despliegue
+    jobs:
+      - job: Frontend
+        timeoutInMinutes: 15
+        steps:
+          - checkout: self
+            clean: true
+            persistCredentials: false
+
+          - task: UseNode@1
+            inputs:
+              version: '24.16.0'
+              checkLatest: false
+            displayName: Usar Node.js 24.16.0
+
+          - bash: |
+              set -euo pipefail
+              npm ci --include=dev --ignore-scripts --no-audit --no-fund
+            displayName: Instalar dependencias desde lockfile
+            workingDirectory: $(Build.SourcesDirectory)
+            env:
+              HUSKY: '0'
+
+          - bash: |
+              set -euo pipefail
+              npm run quality
+            displayName: Comprobar lint y formato
+            workingDirectory: $(Build.SourcesDirectory)
+
+          - bash: |
+              set -euo pipefail
+              # Adaptador temporal: conserva scripts y opciones de build existentes.
+              # Tambien protege los builds en memoria usados por npm test.
+              preload="$(mktemp "$AGENT_TEMPDIRECTORY/verifika-vite-XXXXXX.mjs")"
+              trap 'rm -f -- "$preload"' EXIT
+              cat > "$preload" <<'JS'
+              import { createRequire, registerHooks } from 'node:module'
+              import { resolve } from 'node:path'
+              import { pathToFileURL } from 'node:url'
+              if (Object.keys(process.env).some(key => /^(VITE_|GEMINI_|TAVILY_)/i.test(key))) {
+                throw new Error('Unexpected frontend/provider environment; values omitted')
+              }
+              const require = createRequire(resolve('package.json'))
+              const vite = pathToFileURL(require.resolve('vite')).href
+              const wrapper = `export * from ${JSON.stringify(vite)};
+                import { build as originalBuild } from ${JSON.stringify(vite)};
+                export const build = (options = {}) => originalBuild({
+                  ...options, envDir: false, envPrefix: []
+                });`
+              const url = 'data:text/javascript;base64,' + Buffer.from(wrapper).toString('base64')
+              registerHooks({
+                resolve(specifier, context, next) {
+                  return specifier === 'vite' ? { url, shortCircuit: true } : next(specifier, context)
+                }
+              })
+              JS
+              export NODE_OPTIONS="--import=$preload"
+              npm test
+              # Equivalente al build normal: popup limpia dist; content/background agregan.
+              node --input-type=module <<'JS'
+              import { build } from 'vite'
+              for (const mode of ['production', 'content', 'background']) {
+                await build({ mode })
+              }
+              JS
+              npm run build:extension:local
+              node scripts/build-extension-diagnostic.mjs
+            displayName: Ejecutar pruebas y builds normal, local y diagnostico sin .env
+            workingDirectory: $(Build.SourcesDirectory)
+            env:
+              HUSKY: '0'

@@ -26,7 +26,7 @@
   cursor: pointer;
 }
 
-.tab[data-active="true"] {
+.tab[data-active='true'] {
   background: var(--color-ink);
   color: var(--color-surface);
 }

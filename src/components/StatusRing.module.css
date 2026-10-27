@@ -17,17 +17,28 @@
   stroke-width: 10;
 }
 
-.arc-trust, .arc-caution, .arc-alert, .arc-neutral {
+.arc-trust,
+.arc-caution,
+.arc-alert,
+.arc-neutral {
   fill: none;
   stroke-width: 10;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.arc-trust { stroke: var(--color-trust); }
-.arc-caution { stroke: var(--color-caution); }
-.arc-alert { stroke: var(--color-alert); }
-.arc-neutral { stroke: var(--color-neutral); }
+.arc-trust {
+  stroke: var(--color-trust);
+}
+.arc-caution {
+  stroke: var(--color-caution);
+}
+.arc-alert {
+  stroke: var(--color-alert);
+}
+.arc-neutral {
+  stroke: var(--color-neutral);
+}
 
 .center {
   position: absolute;
@@ -39,17 +50,28 @@
   gap: 2px;
 }
 
-.icon-trust, .icon-caution, .icon-alert, .icon-neutral {
+.icon-trust,
+.icon-caution,
+.icon-alert,
+.icon-neutral {
   font-family: var(--font-display);
   font-size: 34px;
   font-weight: 700;
   line-height: 1;
 }
 
-.icon-trust { color: var(--color-trust); }
-.icon-caution { color: var(--color-caution); }
-.icon-alert { color: var(--color-alert); }
-.icon-neutral { color: var(--color-neutral); }
+.icon-trust {
+  color: var(--color-trust);
+}
+.icon-caution {
+  color: var(--color-caution);
+}
+.icon-alert {
+  color: var(--color-alert);
+}
+.icon-neutral {
+  color: var(--color-neutral);
+}
 
 .confidence {
   max-width: 90px;

@@ -6,5 +6,5 @@ import PopupApp from './PopupApp.jsx'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <PopupApp />
-  </StrictMode>,
+  </StrictMode>
 )

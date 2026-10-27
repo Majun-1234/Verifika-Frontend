@@ -38,7 +38,7 @@
   transition: background 0.2s ease;
 }
 
-.switch[data-checked="true"] {
+.switch[data-checked='true'] {
   background: var(--color-action);
 }
 
@@ -51,6 +51,6 @@
   transition: transform 0.2s ease;
 }
 
-.switch[data-checked="true"] .knob {
+.switch[data-checked='true'] .knob {
   transform: translateX(18px);
 }

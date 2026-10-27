@@ -56,7 +56,9 @@ export function looksSuspicious(text, sensitivity = 'medium') {
   const minLength = MIN_LENGTH[sensitivity] ?? MIN_LENGTH.medium
   if (trimmed.length < minLength) return false
 
-  const matches = ALERT_PATTERNS.filter((pattern) => pattern.test(trimmed)).length
+  const matches = ALERT_PATTERNS.filter((pattern) =>
+    pattern.test(trimmed)
+  ).length
   const required = REQUIRED_MATCHES[sensitivity] ?? REQUIRED_MATCHES.medium
   return matches >= required
 }

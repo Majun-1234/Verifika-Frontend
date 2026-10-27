@@ -6,25 +6,26 @@
   no coincide con nada, así que aplica ":host" — mismo archivo sirve para
   ambos contextos sin duplicar variables.
 */
-:root, :host {
+:root,
+:host {
   /* Color */
-  --color-bg: #F3F5F6;
-  --color-surface: #FFFFFF;
-  --color-ink: #1F2933;
-  --color-ink-soft: #5A6472;
-  --color-border: #E2E6EA;
+  --color-bg: #f3f5f6;
+  --color-surface: #ffffff;
+  --color-ink: #1f2933;
+  --color-ink-soft: #5a6472;
+  --color-border: #e2e6ea;
 
-  --color-trust: #2F9E44;
-  --color-trust-bg: #E8F6EB;
-  --color-caution: #C77F14;
-  --color-caution-bg: #FCF1DD;
-  --color-alert: #D8432F;
-  --color-alert-bg: #FBE9E6;
-  --color-neutral: #6B7684;
-  --color-neutral-bg: #E9EBEE;
+  --color-trust: #2f9e44;
+  --color-trust-bg: #e8f6eb;
+  --color-caution: #c77f14;
+  --color-caution-bg: #fcf1dd;
+  --color-alert: #d8432f;
+  --color-alert-bg: #fbe9e6;
+  --color-neutral: #6b7684;
+  --color-neutral-bg: #e9ebee;
 
-  --color-action: #3E6FF2;
-  --color-action-ink: #FFFFFF;
+  --color-action: #3e6ff2;
+  --color-action-ink: #ffffff;
 
   /* Type */
   --font-display: 'Space Grotesk', system-ui, sans-serif;
@@ -37,5 +38,6 @@
   --radius-sm: 9px;
   --radius-pill: 999px;
 
-  --shadow-panel: 0 1px 2px rgba(31, 41, 51, 0.04), 0 8px 24px rgba(31, 41, 51, 0.08);
+  --shadow-panel:
+    0 1px 2px rgba(31, 41, 51, 0.04), 0 8px 24px rgba(31, 41, 51, 0.08);
 }
