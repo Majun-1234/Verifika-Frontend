@@ -1,3 +1,4 @@
+import DemoCredential from './DemoCredential.jsx'
 import { useEffect, useState } from 'react'
 import HistoryPanel from '../components/HistoryPanel'
 import SettingsPanel from '../components/SettingsPanel'
@@ -90,7 +91,10 @@ export default function PopupApp() {
         />
       )}
 
-      {tab === 'settings' && (
+      {tab === 'settings' && import.meta.env.VITE_AZURE_DEMO === 'true' && (
+        <DemoCredential />
+      )}
+      {tab === 'settings' && import.meta.env.VITE_AZURE_DEMO !== 'true' && (
         <SettingsPanel
           autoDetect={autoDetect}
           onAutoDetectChange={updateAutoDetect}

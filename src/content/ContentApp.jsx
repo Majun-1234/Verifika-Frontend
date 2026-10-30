@@ -9,7 +9,8 @@ import { STORAGE_KEYS, DEFAULT_SETTINGS } from '../lib/storageKeys'
 import styles from './ContentApp.module.css'
 import FacebookLocalReview from './FacebookLocalReview.jsx'
 
-const LOCAL_TEST = import.meta.env.VITE_LOCAL_EXTENSION === 'true'
+const AZURE_DEMO = import.meta.env.VITE_AZURE_DEMO === 'true'
+const LOCAL_TEST = import.meta.env.VITE_LOCAL_EXTENSION === 'true' || AZURE_DEMO
 const FACEBOOK =
   location.hostname === 'facebook.com' ||
   location.hostname.endsWith('.facebook.com')
@@ -161,12 +162,14 @@ export default function ContentApp() {
         let result
         if (LOCAL_TEST) {
           const reply = await chrome.runtime.sendMessage({
-            type: 'VERIFIKA_LOCAL_VERIFY',
+            type: AZURE_DEMO
+              ? 'VERIFIKA_AZURE_VERIFY'
+              : 'VERIFIKA_LOCAL_VERIFY',
             text: focused.text,
           })
           if (!reply?.ok)
             throw new Error(
-              reply?.error || 'No se pudo contactar con el backend local.'
+              reply?.error || 'No se pudo contactar con el backend.'
             )
           result = reply.result
         } else {
@@ -218,6 +221,27 @@ export default function ContentApp() {
   return (
     <div
       className={styles.root}
+      onClickCapture={
+        AZURE_DEMO
+          ? (event) => {
+              if (!event.isTrusted) event.stopPropagation()
+            }
+          : undefined
+      }
+      onPointerUpCapture={
+        AZURE_DEMO
+          ? (event) => {
+              if (!event.isTrusted) event.stopPropagation()
+            }
+          : undefined
+      }
+      onKeyDownCapture={
+        AZURE_DEMO
+          ? (event) => {
+              if (!event.isTrusted) event.stopPropagation()
+            }
+          : undefined
+      }
       onPointerDownCapture={
         LOCAL_TEST || FACEBOOK
           ? () => {
@@ -241,9 +265,11 @@ export default function ContentApp() {
           }}
         >
           <span>
-            {FACEBOOK
-              ? 'Facebook: detección de candidatos; verificación solo manual.'
-              : 'Prueba local: solo texto seleccionado; escaneo desactivado.'}
+            {AZURE_DEMO
+              ? 'Demostración Azure: solo selección manual; escaneo desactivado.'
+              : FACEBOOK
+                ? 'Facebook: detección de candidatos; verificación solo manual.'
+                : 'Prueba local: solo texto seleccionado; escaneo desactivado.'}
           </span>
           <button
             type="button"
@@ -263,11 +289,13 @@ export default function ContentApp() {
               : 'Verificar selección'}
           </button>
           {localError && <p role="alert">{localError}</p>}
-          <FacebookLocalReview
-            busy={buttonStatus === 'scanning'}
-            canVerify={() => !manualPending.current}
-            onVerify={(text) => handleActivate(false, text)}
-          />
+          {!AZURE_DEMO && (
+            <FacebookLocalReview
+              busy={buttonStatus === 'scanning'}
+              canVerify={() => !manualPending.current}
+              onVerify={(text) => handleActivate(false, text)}
+            />
+          )}
         </div>
       )}
       <FloatingButton

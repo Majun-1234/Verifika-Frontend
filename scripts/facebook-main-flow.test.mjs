@@ -7,14 +7,19 @@ import react from '@vitejs/plugin-react'
 // Compila el ContentApp real en memoria; imports, reloj, DOM y cliente son dobles.
 // No se inicia navegador, servidor ni se escribe un bundle de prueba.
 const bundles = new Map()
-for (const local of [false, true]) {
+for (const local of [false, true, 'azure']) {
   const result = await build({
     configFile: false,
     publicDir: false,
     logLevel: 'silent',
     plugins: [react()],
     define: {
-      'import.meta.env.VITE_LOCAL_EXTENSION': JSON.stringify(String(local)),
+      'import.meta.env.VITE_LOCAL_EXTENSION': JSON.stringify(
+        String(local === true)
+      ),
+      'import.meta.env.VITE_AZURE_DEMO': JSON.stringify(
+        String(local === 'azure')
+      ),
     },
     build: {
       write: false,
@@ -146,5 +151,34 @@ for (const local of [false, true]) {
     assert.ok(button)
     await button.props.onClick()
     assert.deepEqual(app.calls, ['Texto seleccionado sintético'])
+  })
+}
+
+for (const host of ['www.facebook.com', 'x.com', 'www.instagram.com']) {
+  test('Azure manual sin intervalos: ' + host, async () => {
+    const app = mount(host, true, 'azure')
+    assert.equal(app.intervals.length, 0)
+    assert.equal(app.calls.length, 0)
+    assert.equal(
+      nodes(app.tree).some(
+        (node) => typeof node.props?.onVerify === 'function'
+      ),
+      false
+    )
+    let stopped = false
+    app.tree.props.onClickCapture({
+      isTrusted: false,
+      stopPropagation() {
+        stopped = true
+      },
+    })
+    assert.equal(stopped, true)
+    app.tree.props.onPointerDownCapture()
+    const button = nodes(app.tree).find(
+      (node) =>
+        node.type === 'button' && typeof node.props.onPointerDown === 'function'
+    )
+    await button.props.onClick()
+    assert.equal(app.calls.length, 1)
   })
 }
