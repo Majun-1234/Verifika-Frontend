@@ -4,7 +4,7 @@ import ResultPanel from '../components/ResultPanel'
 import { looksSuspicious } from '../lib/keywordFilter'
 import { verifyClaim } from '../lib/apiClient'
 import { findNewPosts, findFocusedPost } from './feedScanner'
-import { storageGet, storageSet, onStorageChange } from '../lib/storage'
+import { storageGet, appendHistory, onStorageChange } from '../lib/storage'
 import { STORAGE_KEYS, DEFAULT_SETTINGS } from '../lib/storageKeys'
 import styles from './ContentApp.module.css'
 import FacebookLocalReview from './FacebookLocalReview.jsx'
@@ -60,7 +60,11 @@ export default function ContentApp() {
         setAutoDetect(stored)
         setSensitivity(storedSensitivity)
       }
-    })()
+    })().catch((error) => {
+      if (!AZURE_DEMO) throw error
+      if (!cancelled && AZURE_DEMO)
+        setLocalError('No se pudieron cargar las preferencias.')
+    })
     const offAuto = onStorageChange(STORAGE_KEYS.AUTO_DETECT, (v) =>
       setAutoDetect(v ?? DEFAULT_SETTINGS.autoDetect)
     )
@@ -75,8 +79,13 @@ export default function ContentApp() {
   }, [])
 
   const appendToHistory = useCallback(async (entry) => {
-    const current = await storageGet(STORAGE_KEYS.HISTORY, [])
-    await storageSet(STORAGE_KEYS.HISTORY, [entry, ...current].slice(0, 100))
+    try {
+      await appendHistory(entry)
+    } catch (error) {
+      if (!AZURE_DEMO) throw error
+      if (AZURE_DEMO)
+        setLocalError('El resultado no se pudo guardar en el historial.')
+    }
   }, [])
 
   // Escaneo periódico del feed (Capa 1: filtro local antes de llamar al backend)

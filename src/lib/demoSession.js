@@ -1,6 +1,10 @@
+import { restrictAzureStorage } from './trustedStorage.js'
+
 export const DEMO_TOKEN_KEY = 'verifika:demo-session-token'
 
 export async function demoSession(storage = chrome.storage.session) {
+  if (storage === globalThis.chrome?.storage?.session)
+    await restrictAzureStorage()
   await storage.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
   return storage
 }

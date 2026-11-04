@@ -41,18 +41,26 @@ for (const local of [false, true, 'azure']) {
   )
 }
 
-function mount(hostname, autoDetect, local = false) {
+function mount(hostname, autoDetect, local = false, historyFailure) {
   const effects = [],
     intervals = [],
-    calls = []
+    calls = [],
+    callbacks = [],
+    updates = []
   let states = 0
   const jsx = (type, props) => ({ type, props })
   const hooks = {
     useState(initial) {
-      return [states++ === 0 ? autoDetect : initial, () => {}]
+      return [
+        states++ === 0 ? autoDetect : initial,
+        (value) => updates.push(value),
+      ]
     },
     useRef: (value) => ({ current: value }),
-    useCallback: (fn) => fn,
+    useCallback: (fn) => {
+      callbacks.push(fn)
+      return fn
+    },
     useEffect: (fn) => effects.push(fn),
   }
   const client = async (text) => {
@@ -70,7 +78,9 @@ function mount(hostname, autoDetect, local = false) {
     },
     '../lib/storage': {
       storageGet: async (_key, fallback) => fallback,
-      storageSet: async () => {},
+      appendHistory: async () => {
+        if (historyFailure) throw historyFailure
+      },
       onStorageChange: () => () => {},
     },
     '../lib/storageKeys': {
@@ -104,7 +114,7 @@ function mount(hostname, autoDetect, local = false) {
   const Component = module.exports.default ?? module.exports
   const tree = Component()
   for (const effect of effects) effect()
-  return { tree, calls, intervals }
+  return { tree, calls, intervals, callbacks, updates }
 }
 
 function nodes(tree) {
@@ -181,4 +191,41 @@ for (const host of ['www.facebook.com', 'x.com', 'www.instagram.com']) {
     await button.props.onClick()
     assert.equal(app.calls.length, 1)
   })
+}
+
+for (const variant of [false, true, 'azure']) {
+  test(
+    'Historial: error conserva comportamiento de variante ' + variant,
+    async () => {
+      const failure = new Error('PRIVATE_HISTORY_FAILURE')
+      const app = mount('www.instagram.com', false, variant, failure)
+      // Primer useCallback del componente real: appendToHistory.
+      const append = app.callbacks[0]
+      assert.equal(typeof append, 'function')
+      if (variant === 'azure') {
+        await assert.doesNotReject(append({ id: 'synthetic' }))
+        assert.ok(
+          app.updates.includes(
+            'El resultado no se pudo guardar en el historial.'
+          )
+        )
+        assert.equal(
+          JSON.stringify(app.updates).includes('PRIVATE_HISTORY_FAILURE'),
+          false
+        )
+      } else {
+        await assert.rejects(
+          append({ id: 'synthetic' }),
+          (error) => error === failure
+        )
+        assert.equal(
+          app.updates.includes(
+            'El resultado no se pudo guardar en el historial.'
+          ),
+          false
+        )
+      }
+      assert.equal(app.calls.length, 0)
+    }
+  )
 }

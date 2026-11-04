@@ -10,7 +10,7 @@ const sites = [
   'tiktok.com',
 ]
 
-function allowedSender(sender, id) {
+export function allowedSender(sender, id) {
   try {
     const url = new URL(sender.url)
     return (
