@@ -2,17 +2,26 @@ import { createDemoHandler } from './azureDemo.js'
 import { createStorageHandler, safePreferences } from './azureStorage.js'
 import { restrictAzureStorage } from '../lib/trustedStorage.js'
 import { STORAGE_KEYS } from '../lib/storageKeys.js'
+import { createCredentialStore, CREDENTIAL_MESSAGE } from './demoCredentials.js'
 
-const handle = createDemoHandler(chrome.runtime.id, chrome.storage.session)
+const credentials = createCredentialStore(chrome.runtime.id, chrome.storage)
+const handle = createDemoHandler(
+  chrome.runtime.id,
+  chrome.storage.session,
+  fetch,
+  credentials.token
+)
 const storageHandle = createStorageHandler(chrome.runtime.id, chrome.storage)
 // Sin endpoints externos ni operaciones genericas de acceso a claves.
 void restrictAzureStorage().catch(() => {})
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   restrictAzureStorage()
     .then(() =>
-      message?.type === 'VERIFIKA_AZURE_VERIFY'
-        ? handle(message, sender)
-        : storageHandle(message, sender)
+      message?.type === CREDENTIAL_MESSAGE
+        ? credentials.handle(message, sender)
+        : message?.type === 'VERIFIKA_AZURE_VERIFY'
+          ? handle(message, sender)
+          : storageHandle(message, sender)
     )
     .then(respond, () =>
       respond({ ok: false, error: 'Almacenamiento no disponible.' })

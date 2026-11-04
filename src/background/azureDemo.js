@@ -27,7 +27,12 @@ export function allowedSender(sender, id) {
   }
 }
 
-export function createDemoHandler(runtimeId, storage, fetchImpl = fetch) {
+export function createDemoHandler(
+  runtimeId,
+  storage,
+  fetchImpl = fetch,
+  readToken
+) {
   let pending = false
   return async (message, sender) => {
     const fail = (error) => ({ ok: false, error })
@@ -46,8 +51,11 @@ export function createDemoHandler(runtimeId, storage, fetchImpl = fetch) {
     if (pending) return fail('Ya hay una verificación en curso.')
     pending = true
     try {
-      const session = await demoSession(storage)
-      const token = (await session.get(DEMO_TOKEN_KEY))[DEMO_TOKEN_KEY]
+      const token = readToken
+        ? await readToken()
+        : (await (await demoSession(storage)).get(DEMO_TOKEN_KEY))[
+            DEMO_TOKEN_KEY
+          ]
       if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token))
         return fail(
           'Introduce la credencial de demostración en el popup de Verifika.'
