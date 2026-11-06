@@ -99,3 +99,28 @@ stages:
             workingDirectory: $(Build.SourcesDirectory)
             env:
               HUSKY: '0'
+
+  # Phase 1: deliberately unreachable. No secret variable group is referenced.
+  # Future activation requires review of resource checks and docs/github-mirror.md.
+  - stage: SyncGitHub
+    displayName: Sincronizacion GitHub preparada y deshabilitada
+    dependsOn: Validate
+    condition: 'false'
+    lockBehavior: sequential
+    jobs:
+      - job: SyncFrontendMirror
+        timeoutInMinutes: 10
+        pool:
+          vmImage: ubuntu-24.04
+        steps:
+          - checkout: self
+            clean: true
+            fetchDepth: 0
+            fetchTags: false
+            persistCredentials: false
+          - task: UseNode@1
+            inputs:
+              version: '24.16.0'
+              checkLatest: false
+          - script: node scripts/sync-github.cjs
+            displayName: CLI bloqueado durante Fase 1
