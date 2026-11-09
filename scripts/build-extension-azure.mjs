@@ -1,12 +1,18 @@
 import { build } from 'vite'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 if (
   Object.keys(process.env).some((key) => /^(VITE_|GEMINI_|TAVILY_)/i.test(key))
 )
   throw new Error('Entorno de compilación inesperado; valores omitidos.')
-const outDir = 'dist-extension.azure.local'
+// Portable packaging supplies a fresh output directory. Never replace an existing
+// installation through this option; the original command keeps its usual output.
+const args = process.argv.slice(2)
+if (args.length && (args.length !== 2 || args[0] !== '--out-dir' || !args[1]))
+  throw new Error('INVALID_BUILD_ARGUMENTS')
+const outDir = args.length ? resolve(args[1]) : 'dist-extension.azure.local'
+if (args.length) await mkdir(outDir) // exclusive: EEXIST stops before Vite
 for (const mode of ['production', 'content', 'background']) {
   await build({
     mode,
