@@ -1,4 +1,4 @@
-// Señales textuales asociadas a titulares sensacionalistas o desinformación.
+// Admisión local de textos potencialmente verificables; no estima su veracidad.
 // Corre 100% en el navegador — es el filtro barato que decide qué pasa a análisis real.
 // No busca ser perfecto: solo decide si vale la pena gastar una llamada al backend.
 const ALERT_PATTERNS = [
@@ -46,6 +46,39 @@ const MIN_LENGTH = {
   high: 8,
 }
 
+// A factual statement need not use sensationalist language. Require combined
+// structural signals rather than admitting every post containing a number.
+const QUANTITY =
+  /(?:[$€£]\s*\d|\d[\d.,]*\s*(?:%|millones?\b|mil\b|pesos\b|d[oó]lares\b|euros\b|personas\b|habitantes\b|empleos\b|a[nñ]os\b|d[ií]as\b|kil[oó]metros\b|km\b|grados\b))/iu
+const ECONOMIC =
+  /\b(?:convenio colectivo|bonos?|ingresos?|salarios?|sueldos?|inflaci[oó]n|desempleo|pib|exportaciones|ventas|inversi[oó]n|presupuesto|tasa|poblaci[oó]n)\b/iu
+const PREDICATE =
+  /(?<!\p{L})(?:es|son|tiene|tienen|tarda|contiene|representa|representan|alcanza|alcanz[oó]|aument[oó]|aumentaron|creci[oó]|cay[oó]|disminuy[oó]|registra|registr[oó]|recibir[aá]n|recibieron|incluye|establece|acordaron|firmaron|aprob[oó]|aprobaron|anunci[oó]|anunciaron|public[oó]|publicaron|confirm[oó]|confirmaron|inaugur[oó]|gan[oó]|ocurri[oó])(?!\p{L})/iu
+const REFERENCE =
+  /\b(?:gobierno|congreso|ministerio|municipalidad|empresa|sindicato|trabajadores|universidad|hospital|tribunal|banco|informe|censo|ley|elecciones|tierra|sol|agua)\b/iu
+
+function hasFactualSignals(text, sensitivity) {
+  // Remove links from this heuristic: URL digits/keywords are not a claim.
+  const prose = text.replace(/https?:\/\/\S+/giu, '').trim()
+  if (prose.length < 25 || (prose.match(/\p{L}+/gu) || []).length < 5)
+    return false
+  // Standalone questions, wishes and opinions do not become factual merely
+  // because they mention money. Other mixed posts remain a heuristic limitation.
+  if (
+    /^[¿?]|\?\s*$|^(?:yo creo|creo que|opino|ojal[aá]|me gustar[ií]a|en mi opini[oó]n)(?!\p{L})/iu.test(
+      prose
+    )
+  )
+    return false
+  const quantity = QUANTITY.test(prose)
+  const economic = ECONOMIC.test(prose)
+  const predicate = PREDICATE.test(prose)
+  const reference = REFERENCE.test(prose)
+  if (sensitivity === 'low')
+    return quantity && (economic || (predicate && reference))
+  return (quantity && economic) || (predicate && (quantity || reference))
+}
+
 /**
  * Evalúa si un texto amerita pasar a análisis real, según la sensibilidad
  * configurada por el usuario (US con Feature 1.3 / configuración de sensibilidad).
@@ -60,5 +93,5 @@ export function looksSuspicious(text, sensitivity = 'medium') {
     pattern.test(trimmed)
   ).length
   const required = REQUIRED_MATCHES[sensitivity] ?? REQUIRED_MATCHES.medium
-  return matches >= required
+  return matches >= required || hasFactualSignals(trimmed, sensitivity)
 }

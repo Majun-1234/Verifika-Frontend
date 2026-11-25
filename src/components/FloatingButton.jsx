@@ -49,6 +49,7 @@ export default function FloatingButton({
   status = 'idle',
   alertCount = 0,
   onActivate,
+  automatic = false,
 }) {
   const [position, setPosition] = useState(
     () => loadStoredPosition() ?? defaultPosition()
@@ -133,10 +134,18 @@ export default function FloatingButton({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          if (!event.repeat) onActivate?.(alertCount > 0)
+        }
+      }}
       aria-label={
         alertCount > 0
           ? `Verifika: ${alertCount} publicaciones dudosas detectadas`
-          : 'Verifika: verificar contenido'
+          : automatic
+            ? 'Verifika: escaneo automático sin alertas pendientes'
+            : 'Verifika: verificar contenido'
       }
     >
       <span className={styles.ring} aria-hidden="true" />

@@ -7,18 +7,21 @@ import react from '@vitejs/plugin-react'
 // Compila el ContentApp real en memoria; imports, reloj, DOM y cliente son dobles.
 // No se inicia navegador, servidor ni se escribe un bundle de prueba.
 const bundles = new Map()
-for (const local of [false, true, 'azure']) {
+for (const local of [false, true, 'azure', 'azure-diagnostics']) {
   const result = await build({
     configFile: false,
     publicDir: false,
     logLevel: 'silent',
     plugins: [react()],
     define: {
+      'import.meta.env.VITE_SCAN_DIAGNOSTICS': JSON.stringify(
+        String(local === 'azure-diagnostics')
+      ),
       'import.meta.env.VITE_LOCAL_EXTENSION': JSON.stringify(
         String(local === true)
       ),
       'import.meta.env.VITE_AZURE_DEMO': JSON.stringify(
-        String(local === 'azure')
+        String(local === 'azure' || local === 'azure-diagnostics')
       ),
     },
     build: {
@@ -68,6 +71,7 @@ function mount(hostname, autoDetect, local = false, historyFailure) {
     return { verdict: 'neutral' }
   }
   const modules = {
+    './azureAutoScan.js': { startAzureScan: () => () => {} },
     react: hooks,
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '../lib/apiClient': { verifyClaim: client },
@@ -165,35 +169,45 @@ for (const local of [false, true]) {
 }
 
 for (const host of ['www.facebook.com', 'x.com', 'www.instagram.com']) {
-  test('Azure manual sin intervalos: ' + host, async () => {
-    const app = mount(host, true, 'azure')
-    assert.equal(app.intervals.length, 0)
-    assert.equal(app.calls.length, 0)
-    assert.equal(
-      nodes(app.tree).some(
-        (node) => typeof node.props?.onVerify === 'function'
-      ),
-      false
-    )
-    let stopped = false
-    app.tree.props.onClickCapture({
-      isTrusted: false,
-      stopPropagation() {
-        stopped = true
-      },
-    })
-    assert.equal(stopped, true)
-    app.tree.props.onPointerDownCapture()
-    const button = nodes(app.tree).find(
-      (node) =>
-        node.type === 'button' && typeof node.props.onPointerDown === 'function'
-    )
-    await button.props.onClick()
-    assert.equal(app.calls.length, 1)
-  })
+  test(
+    'Azure retira verificación manual; botón sin alertas no solicita análisis: ' +
+      host,
+    async () => {
+      const app = mount(host, true, 'azure')
+      assert.equal(app.intervals.length, 0)
+      assert.equal(app.calls.length, 0)
+      assert.equal(
+        nodes(app.tree).some(
+          (node) => typeof node.props?.onVerify === 'function'
+        ),
+        false
+      )
+      let stopped = false
+      app.tree.props.onClickCapture({
+        isTrusted: false,
+        stopPropagation() {
+          stopped = true
+        },
+      })
+      assert.equal(stopped, true)
+      assert.equal(app.tree.props.onPointerDownCapture, undefined)
+      const button = nodes(app.tree).find(
+        (node) =>
+          node.type === 'button' &&
+          typeof node.props.onPointerDown === 'function'
+      )
+      assert.equal(button, undefined)
+      const floating = nodes(app.tree).find(
+        (node) => node.props?.automatic === true
+      )
+      assert.ok(floating)
+      floating.props.onActivate(false)
+      assert.equal(app.calls.length, 0)
+    }
+  )
 }
 
-for (const variant of [false, true, 'azure']) {
+for (const variant of [false, true, 'azure', 'azure-diagnostics']) {
   test(
     'Historial: error conserva comportamiento de variante ' + variant,
     async () => {
@@ -202,7 +216,7 @@ for (const variant of [false, true, 'azure']) {
       // Primer useCallback del componente real: appendToHistory.
       const append = app.callbacks[0]
       assert.equal(typeof append, 'function')
-      if (variant === 'azure') {
+      if (variant === 'azure' || variant === 'azure-diagnostics') {
         await assert.doesNotReject(append({ id: 'synthetic' }))
         assert.ok(
           app.updates.includes(
@@ -228,4 +242,17 @@ for (const variant of [false, true, 'azure']) {
       assert.equal(app.calls.length, 0)
     }
   )
+}
+
+for (const variant of ['azure', 'azure-diagnostics']) {
+  test('bandera de diagnóstico aislada: ' + variant, () => {
+    const app = mount('x.com', true, variant)
+    const status = nodes(app.tree).find(
+      (node) => typeof node.props?.onResume === 'function'
+    )
+    assert.ok(status)
+    assert.equal(status.props.diagnostics, variant === 'azure-diagnostics')
+    assert.equal(typeof status.props.onResume, 'function')
+    assert.equal(app.calls.length, 0)
+  })
 }

@@ -48,9 +48,16 @@ export default function DemoCredential() {
     <section aria-label="Acceso a la demostración" style={{ padding: 16 }}>
       <h2>Demostración Azure</h2>
       <p>
-        Solo verificación manual. Sin recordar acceso, la credencial se elimina
-        al cerrar el navegador o recargar la extensión. No recuerdes el acceso
-        en computadores compartidos.
+        Con una credencial disponible y la detección activada, se analizarán
+        publicaciones visibles automáticamente. Guardar la credencial no
+        confirma que el servidor la acepte. Sin recordar acceso, la credencial
+        se elimina al cerrar el navegador o recargar la extensión. No recuerdes
+        el acceso en computadores compartidos.
+      </p>
+      <p>
+        Ante un error, el escaneo se suspende sin reintentos. Revisa acceso y
+        cuota antes de desactivar y volver a activar la detección. Cancelar una
+        solicitud no garantiza que el servidor no la haya consumido.
       </p>
       <label htmlFor="demo-credential">Credencial de acceso</label>
       <input

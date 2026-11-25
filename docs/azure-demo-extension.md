@@ -1,5 +1,12 @@
 # Extensión portátil: demostración Azure
 
+> Estado actual: escaneo automático Azure, diagnóstico opcional y timeout HTTP
+> de 70 segundos. Consulta «Consolidación del escaneo automático» al final y
+> `instalacion-portable.md`. Las secciones anteriores a la consolidación documentan
+> la variante manual histórica; sus límites de 25 segundos ya no están vigentes.
+
+## Antecedentes históricos
+
 Variante manual y separada. No habilita la demostración del servidor ni genera
 credenciales. El backend cerrado responde 503; esto no es un fallo de instalación.
 
@@ -141,3 +148,27 @@ reintentar automáticamente, porque el backend podría haber consumido una admis
 
 La validación inicial del empaquetador usa fixtures sintéticos; no constituye todavía
 una entrega final ni una nueva prueba funcional real.
+
+## Consolidación del escaneo automático
+
+La modalidad Azure principal analiza publicaciones visibles elegibles tras dos segundos,
+con una solicitud activa y dos pendientes por pestaña. Conserva autenticación,
+deduplicación, suspensión ante errores y recuperación explícita. La verificación
+manual permanece interna, fuera de la interfaz Azure principal.
+La espera HTTP es 70 s; el puente de mensajes espera 75 s para recibir también el
+resultado del timeout. Cancelar no garantiza evitar consumo remoto.
+
+### Diagnóstico opcional de desarrollo
+
+Desactivado por defecto. En PowerShell, para una salida nueva:
+
+```powershell
+$env:VITE_SCAN_DIAGNOSTICS = 'true'
+npm run build:extension:azure -- --out-dir dist-extension.azure-diagnostics.local
+Remove-Item Env:VITE_SCAN_DIAGNOSTICS
+```
+
+Solo se aceptan los valores exactos true/false. No introducir secretos en variables
+VITE_. La compilación normal oculta contadores y estados técnicos rutinarios,
+pero muestra fallos relevantes y recuperación. Los directorios --out-dir deben
+ser nuevos; se conserva el empaquetador estricto y no se reutilizan instalaciones.

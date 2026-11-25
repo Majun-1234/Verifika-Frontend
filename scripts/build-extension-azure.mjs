@@ -3,9 +3,18 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 if (
-  Object.keys(process.env).some((key) => /^(VITE_|GEMINI_|TAVILY_)/i.test(key))
+  Object.keys(process.env).some(
+    (key) =>
+      key !== 'VITE_SCAN_DIAGNOSTICS' && /^(VITE_|GEMINI_|TAVILY_)/i.test(key)
+  )
 )
   throw new Error('Entorno de compilación inesperado; valores omitidos.')
+if (
+  process.env.VITE_SCAN_DIAGNOSTICS !== undefined &&
+  !['true', 'false'].includes(process.env.VITE_SCAN_DIAGNOSTICS)
+)
+  throw new Error('INVALID_SCAN_DIAGNOSTICS')
+const diagnostics = process.env.VITE_SCAN_DIAGNOSTICS === 'true'
 // Portable packaging supplies a fresh output directory. Never replace an existing
 // installation through this option; the original command keeps its usual output.
 const args = process.argv.slice(2)
@@ -19,6 +28,9 @@ for (const mode of ['production', 'content', 'background']) {
     envDir: false,
     envPrefix: [],
     define: {
+      'import.meta.env.VITE_SCAN_DIAGNOSTICS': JSON.stringify(
+        String(diagnostics)
+      ),
       'import.meta.env.VITE_AZURE_DEMO': JSON.stringify('true'),
       'import.meta.env.VITE_LOCAL_EXTENSION': JSON.stringify('false'),
       'import.meta.env.VITE_API_BASE_URL': JSON.stringify(''),
@@ -32,9 +44,9 @@ for (const mode of ['production', 'content', 'background']) {
   })
 }
 const manifest = JSON.parse(await readFile('public/manifest.json', 'utf8'))
-manifest.name += ' (demostración Azure manual)'
+manifest.name += ' (demostración Azure)'
 manifest.description =
-  'Verifica texto seleccionado manualmente mediante el backend Azure de Verifika.'
+  'Analiza publicaciones visibles mediante el backend Azure autenticado de Verifika.'
 manifest.host_permissions = [
   'https://verifika-api-fqcwaneub4cpgybe.mexicocentral-01.azurewebsites.net/*',
 ]
@@ -55,5 +67,5 @@ await writeFile(
 console.log(
   'Demostración Azure preparada en ' +
     outDir +
-    '; sin credenciales ni escaneo automático.'
+    '; sin credenciales incluidas; escaneo condicionado al acceso y preferencias.'
 )

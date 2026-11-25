@@ -34,8 +34,13 @@ export function createDemoHandler(
   readToken
 ) {
   let pending = false
-  return async (message, sender) => {
-    const fail = (error) => ({ ok: false, error })
+  const handle = async (message, sender, controls = {}) => {
+    const fail = (error, code = 'REQUEST_FAILED', httpStatus) => ({
+      ok: false,
+      error,
+      code,
+      ...(httpStatus === undefined ? {} : { httpStatus }),
+    })
     if (
       !allowedSender(sender, runtimeId) ||
       message?.type !== 'VERIFIKA_AZURE_VERIFY' ||
@@ -50,6 +55,12 @@ export function createDemoHandler(
       return fail('Selecciona un texto de entre 10 y 50000 caracteres.')
     if (pending) return fail('Ya hay una verificación en curso.')
     pending = true
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    controls.signal?.addEventListener('abort', cancel, { once: true })
+    let timeout,
+      timedOut = false,
+      httpStatus
     try {
       const token = readToken
         ? await readToken()
@@ -60,26 +71,42 @@ export function createDemoHandler(
         return fail(
           'Introduce la credencial de demostración en el popup de Verifika.'
         )
+      if (controls.beforeSend) await controls.beforeSend(token)
+      if (controls.signal?.aborted || controller.signal.aborted)
+        return fail('Solicitud cancelada antes del envío.')
+      timeout = setTimeout(() => {
+        timedOut = true
+        cancel()
+      }, 70000)
       const response = await fetchImpl(DEMO_ENDPOINT, {
         method: 'POST',
         redirect: 'error',
         credentials: 'omit',
         cache: 'no-store',
-        signal: AbortSignal.timeout(25000),
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + token,
         },
         body: JSON.stringify({ text: message.text.trim() }),
       })
+      httpStatus = response.status
       if (!response.ok) {
-        await response.body?.cancel()
+        try {
+          await response.body?.cancel()
+        } catch {
+          /* Keep the HTTP status. */
+        }
         return fail(
-          {
-            401: 'Credencial no válida. Revisa la credencial en el popup.',
-            429: 'Cuota agotada o verificación en curso. Consulta al responsable de la demo.',
-            503: 'La demostración está cerrada o temporalmente no disponible.',
-          }[response.status] || 'No se pudo completar la verificación.'
+          `HTTP ${httpStatus}: ` +
+            ({
+              401: 'Credencial no válida. Revisa la credencial en el popup.',
+              403: 'Acceso rechazado por el servicio.',
+              429: 'Cuota agotada o verificación en curso. Consulta al responsable de la demo.',
+              503: 'La demostración está cerrada o temporalmente no disponible.',
+            }[response.status] || 'No se pudo completar la verificación.'),
+          'HTTP_ERROR',
+          httpStatus
         )
       }
       const result = await response.json()
@@ -95,10 +122,28 @@ export function createDemoHandler(
       }
     } catch {
       return fail(
-        'No se confirmó la respuesta. No se reintentó automáticamente; consulta al responsable antes de repetir.'
+        timedOut
+          ? 'Tiempo de espera agotado (70 s); consumo no confirmado.'
+          : controller.signal.aborted
+            ? 'Solicitud cancelada; consumo no confirmado.'
+            : httpStatus
+              ? `HTTP ${httpStatus}: respuesta JSON no válida.`
+              : 'Fallo de red o comunicación; no se recibió estado HTTP. Consumo no confirmado.',
+        timedOut
+          ? 'TIMEOUT'
+          : controller.signal.aborted
+            ? 'CANCELLED'
+            : httpStatus
+              ? 'INVALID_RESPONSE'
+              : 'NETWORK_ERROR',
+        httpStatus
       )
     } finally {
+      clearTimeout(timeout)
+      controls.signal?.removeEventListener('abort', cancel)
       pending = false
     }
   }
+  handle.isPending = () => pending
+  return handle
 }

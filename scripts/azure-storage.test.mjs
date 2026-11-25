@@ -335,6 +335,7 @@ test('Azure worker real: bloquea verificacion si falla aislamiento y no retransm
     .find((item) => item.type === 'chunk').code
   vm.runInNewContext(code, {
     chrome,
+    crypto,
     URL,
     fetch() {
       assert.fail('No red')

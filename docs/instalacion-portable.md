@@ -28,10 +28,16 @@ solicita ayuda a su encargado; no intentes saltar esa restricción.
    reiniciar Chrome. Nunca recuerdes el acceso en un computador compartido.
 3. Abre o recarga Facebook, Instagram, X/Twitter o TikTok. Inicia sesión en esa
    plataforma si lo requiere. Verifika no funciona en todas las páginas web.
-4. Selecciona una afirmación y pulsa **Verificar selección** una sola vez.
-   La verificación es manual: no se escanean automáticamente las publicaciones.
-5. Espera el resultado. El texto seleccionado se envía al backend y sus proveedores
-   de verificación; evita seleccionar datos privados. La evaluación puede equivocarse.
+4. Activa la detección automática en Configuración. Las publicaciones visibles
+   elegibles se analizan tras dos segundos continuos; no se verifican todas.
+5. La primera publicación elegible comprueba el acceso mediante una solicitud real.
+   Una credencial guardada no confirma aceptación del servidor. Se envía el texto
+   al backend y sus proveedores: evita usarlo sobre contenido privado.
+6. Consulta las alertas con el icono flotante y revisa fuentes e historial.
+   Ante errores se suspende el escaneo sin reintentos. Revisa acceso y cuota antes
+   de pulsar **Reactivar escaneo** o desactivar/activar la preferencia.
+   Cancelar no garantiza evitar consumo. La espera máxima de red es de 70 segundos.
+   Los contadores técnicos están ocultos en la distribución normal.
 
 El servicio debe estar habilitado por el responsable, la credencial vigente y la
 cuota disponible. Instalar la extensión no activa el servicio. La cuota se comparte

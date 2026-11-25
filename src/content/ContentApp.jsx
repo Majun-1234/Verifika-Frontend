@@ -8,6 +8,8 @@ import { storageGet, appendHistory, onStorageChange } from '../lib/storage'
 import { STORAGE_KEYS, DEFAULT_SETTINGS } from '../lib/storageKeys'
 import styles from './ContentApp.module.css'
 import FacebookLocalReview from './FacebookLocalReview.jsx'
+import ScanStatus from './ScanStatus.jsx'
+import { startAzureScan } from './azureAutoScan.js'
 
 const AZURE_DEMO = import.meta.env.VITE_AZURE_DEMO === 'true'
 const LOCAL_TEST = import.meta.env.VITE_LOCAL_EXTENSION === 'true' || AZURE_DEMO
@@ -40,7 +42,12 @@ export default function ContentApp() {
 
   const selectedText = useRef('')
   const manualPending = useRef(false)
+  const scanner = useRef(null)
+  const [resumingScan, setResumingScan] = useState(false)
   const [localError, setLocalError] = useState('')
+  const [scanMessage, setScanMessage] = useState(
+    'Comprobando disponibilidad del escaneo…'
+  )
   const seenElements = useRef(new WeakMap())
   const isScanningRef = useRef(false) // evita solapar ciclos de escaneo si uno tarda más que el intervalo
 
@@ -87,6 +94,33 @@ export default function ContentApp() {
         setLocalError('El resultado no se pudo guardar en el historial.')
     }
   }, [])
+
+  useEffect(() => {
+    if (!AZURE_DEMO) return
+    const stop = startAzureScan({
+      onResult(text, result) {
+        void appendToHistory(makeHistoryEntry(text, result))
+        setQueue((previous) => [...previous, { text, result }].slice(-100))
+        setButtonStatus('alert')
+      },
+      onState(message, scanning) {
+        setScanMessage(message)
+        setButtonStatus((previous) =>
+          previous === 'alert' ? previous : scanning ? 'scanning' : 'idle'
+        )
+      },
+      onClear() {
+        setQueue([])
+        setActivePanel(null)
+        setButtonStatus('idle')
+      },
+    })
+    scanner.current = stop
+    return () => {
+      scanner.current = null
+      stop?.()
+    }
+  }, [appendToHistory])
 
   // Escaneo periódico del feed (Capa 1: filtro local antes de llamar al backend)
   useEffect(() => {
@@ -252,7 +286,7 @@ export default function ContentApp() {
           : undefined
       }
       onPointerDownCapture={
-        LOCAL_TEST || FACEBOOK
+        !AZURE_DEMO && (LOCAL_TEST || FACEBOOK)
           ? () => {
               selectedText.current =
                 window.getSelection()?.toString().trim() || ''
@@ -260,7 +294,25 @@ export default function ContentApp() {
           : undefined
       }
     >
-      {(LOCAL_TEST || FACEBOOK) && (
+      {AZURE_DEMO && (
+        <ScanStatus
+          diagnostics={import.meta.env.VITE_SCAN_DIAGNOSTICS === 'true'}
+          message={scanMessage}
+          error={localError}
+          pending={resumingScan}
+          onResume={async () => {
+            const current = scanner.current
+            if (!current?.resume) return
+            setResumingScan(true)
+            try {
+              await current.resume()
+            } finally {
+              if (scanner.current === current) setResumingScan(false)
+            }
+          }}
+        />
+      )}
+      {!AZURE_DEMO && (LOCAL_TEST || FACEBOOK) && (
         <div
           style={{
             position: 'fixed',
@@ -310,7 +362,14 @@ export default function ContentApp() {
       <FloatingButton
         status={buttonStatus}
         alertCount={queue.length}
-        onActivate={handleActivate}
+        onActivate={
+          AZURE_DEMO
+            ? (hasAlerts) => {
+                if (hasAlerts) void handleActivate(true)
+              }
+            : handleActivate
+        }
+        automatic={AZURE_DEMO}
       />
 
       {activePanel && (

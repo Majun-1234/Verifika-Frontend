@@ -94,7 +94,7 @@ export default function PopupApp() {
       {tab === 'settings' && import.meta.env.VITE_AZURE_DEMO === 'true' && (
         <DemoCredential />
       )}
-      {tab === 'settings' && import.meta.env.VITE_AZURE_DEMO !== 'true' && (
+      {tab === 'settings' && (
         <SettingsPanel
           autoDetect={autoDetect}
           onAutoDetectChange={updateAutoDetect}
